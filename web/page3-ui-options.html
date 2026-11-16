@@ -1,0 +1,407 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ตัวเลือก UI หน้า 3 · Make VSO</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Kanit:wght@300;400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css?v=20261109uifix"><style>
+body{background:#f3f5f8}.mock-top{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid #e3e8ef;padding:10px clamp(14px,3vw,42px);display:flex;align-items:center;justify-content:space-between;gap:12px}.mock-top strong{font-size:11px;color:#26334a}.mock-top small{color:#788497;font-size:9px}.mock-content{max-width:1600px;margin:auto;padding:18px clamp(12px,2vw,30px) 35px}.mock-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:12px}.mock-intro h2{font:700 23px 'Kanit',sans-serif;color:#202b40;margin:3px 0}.mock-intro p{margin:0;color:#788497;font-size:10px}.mock-kicker{color:#168f79;font-size:8px;font-weight:800;letter-spacing:.14em}.mock-options{display:flex;gap:6px;flex-wrap:wrap}.mock-option{min-width:132px;border:1px solid #dbe2ec;border-radius:9px;background:white;padding:8px 10px;text-align:left;color:#526176;cursor:pointer}.mock-option b{display:block;font-size:9px}.mock-option small{display:block;margin-top:3px;font-size:8px;color:#8a94a3}.mock-option.active{border-color:#6884ec;background:#f3f6ff;box-shadow:0 0 0 2px #6884ec20;color:#405fc5}.mock-note{margin:0 0 10px;padding:7px 10px;border:1px solid #f0d9aa;border-radius:8px;background:#fffaf0;color:#886625;font-size:9px}.mock-preview .view{display:block!important;max-width:none!important;margin:0!important;padding:12px!important;background:transparent!important}.mock-preview .page-heading{margin:0 0 12px!important;padding-bottom:10px;border-bottom:1px solid #e6ebf2}.mock-preview .page-heading h1{font-size:22px}.mock-preview .studio-voice-panel{margin-bottom:12px}.mock-preview .template-workspace{display:grid;grid-template-columns:minmax(0,.95fr) minmax(380px,1.05fr);gap:14px;align-items:start}.mock-preview .template-preview-panel{position:sticky;top:76px;min-width:0}.mock-preview .template-controls{position:static;top:auto;max-height:none;overflow:visible;min-width:0}.mock-preview .template-options,.mock-preview .transition-studio,.mock-preview .slide-pacing-panel,.mock-preview .template-render-panel{margin-bottom:10px}.mock-preview .template-render-panel{margin-top:10px;padding:13px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px}.mock-preview .pixabay-fetch{margin-top:12px;padding-top:12px}.mock-preview .voice-header-badges{flex-wrap:wrap}
+/* Concept 1: Balanced Studio */
+.mock-preview.design-1 #preset-library-grid.compact-template-library{max-height:625px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+
+.design-1 .template-workspace{grid-template-columns:minmax(0,.95fr) minmax(390px,1.05fr)}
+/* Concept 2: Preview First */
+.design-2 .view{display:flex!important;flex-direction:column}.design-2 .template-workspace{grid-template-columns:minmax(0,1.18fr) minmax(360px,.82fr)}.design-2 .template-preview-panel{order:0}.design-2 .template-controls{order:1}.design-2 .studio-voice-panel{background:#f8fbff;border-color:#cfdcf5;box-shadow:0 8px 24px #2f5ea210}.design-2 .template-preview-panel .live-canvas-panel{box-shadow:0 16px 40px #14223b25}
+/* Concept 3: Guided Workflow */
+.design-3 .template-workspace{grid-template-columns:minmax(0,1fr)}.design-3 .template-preview-panel{position:relative;top:auto}.design-3 .template-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}.design-3 .template-controls>.template-options,.design-3 .template-controls>.transition-studio{grid-column:span 1}.design-3 .template-controls>.slide-pacing-panel,.design-3 .template-controls>.template-render-panel{grid-column:span 1}.design-3 .studio-voice-panel{border-left:4px solid #16a085}.design-3 .pixabay-fetch{border:1px solid #dfe6ef;border-radius:11px;padding:13px;background:#fff}
+/* Concept 4: Focus Console */
+.design-4 .view{display:grid!important;grid-template-columns:minmax(0,1fr);gap:10px}.design-4 .page-heading{grid-column:1}.design-4 .studio-voice-panel{grid-column:1;background:#202b40;color:#eef3fb;border-color:#202b40}.design-4 .studio-voice-panel .voice-studio-title,.design-4 .studio-voice-panel .voice-label{color:#f0f4fb}.design-4 .studio-voice-panel .voice-title-group .section-kicker{color:#60d2b0}.design-4 .studio-voice-panel .voice-sublabel{color:#b6c2d4}.design-4 .studio-voice-panel .studio-voice-head{border-color:#3a465b}.design-4 .studio-voice-panel .voice-select{background:#2b374c;color:#edf2f8;border-color:#48556b}.design-4 .template-workspace{grid-column:1;grid-template-columns:minmax(0,1.1fr) minmax(360px,.9fr)}.design-4 .template-preview-panel{position:sticky;top:76px}.design-4 .template-options,.design-4 .transition-studio,.design-4 .slide-pacing-panel,.design-4 .template-render-panel{border-radius:10px}
+@media(max-width:1100px){.mock-intro{align-items:flex-start;flex-direction:column}.mock-option{flex:1}.mock-preview .template-workspace,.design-2 .template-workspace,.design-4 .template-workspace{grid-template-columns:minmax(0,1fr) minmax(330px,.9fr)}}@media(max-width:820px){.mock-preview .template-workspace,.design-2 .template-workspace,.design-4 .template-workspace{grid-template-columns:1fr}.mock-preview .template-preview-panel,.design-4 .template-preview-panel{position:relative;top:auto}.design-3 .template-controls{grid-template-columns:1fr}.mock-top small{display:none}}@media(max-width:560px){.mock-content{padding:12px 7px 24px}.mock-preview .view{padding:8px!important}.mock-option{min-width:calc(50% - 4px);flex:auto}.mock-intro h2{font-size:20px}.mock-preview .template-controls{padding:12px}.design-3 .template-controls{display:block}}
+</style></head><body><header class="mock-top"><strong>Make VSO　/　หน้า 3 · ตัดต่อแบบเดี่ยว</strong><small>หน้า 1 แบบ 1 และหน้า 2 แบบ 1 ถูกเลือกไว้ แต่ยังไม่เริ่มปรับหน้าใช้งานจริง</small></header><main class="mock-content"><div class="mock-intro"><div><div class="mock-kicker">PAGE 3 · UI CONCEPTS</div><h2>เลือกรูปแบบหน้าตัดต่อแบบเดี่ยว</h2><p>สลับดู 4 แบบได้ โดยแต่ละแบบยังแสดงเครื่องมือเสียง คลังบท พรีวิว ค้นสื่อ เทมเพลต Transition และ Export ครบ</p></div><div class="mock-options"><button class="mock-option active" data-design="design-1"><b>แบบ 1 · Balanced Studio</b><small>Template เห็น 3 แถว ที่เหลือเลื่อนดู</small></button><button class="mock-option" data-design="design-2"><b>แบบ 2 · Preview First</b><small>ขยายพื้นที่ดูตัวอย่างวิดีโอ</small></button><button class="mock-option" data-design="design-3"><b>แบบ 3 · Guided Workflow</b><small>แบ่งพื้นที่เป็นขั้นตอนชัดเจน</small></button><button class="mock-option" data-design="design-4"><b>แบบ 4 · Focus Console</b><small>แผงเสียงเด่น พื้นที่ทำงานแน่น</small></button></div></div><div class="mock-note">หน้าใช้งานจริงนำแบบ 1 ไปใช้แล้ว โดย Template แสดงสูง 3 แถวและเลื่อนดูรายการที่เหลือได้ หน้านี้เป็นภาพเทียบตัวเลือกเท่านั้น</div><div id="preview" class="mock-preview design-1"><section class="view" id="view-templates">
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">VIDEO STUDIO</div>
+      <h1>ตัดต่อแบบ <em>เดี่ยว</em></h1>
+      <p>เลือกสไตล์เทมเพลต ลูกเล่นเปลี่ยนฉาก และดู Live Preview วิดีโอได้ทันที</p>
+    </div>
+  </div>
+
+  <!-- UNIFIED STUDIO: DRAFT CONTENT & AI VOICE (ต้องอยู่ด้วยกัน) -->
+  <section class="studio-voice-panel" id="studio-voice-panel">
+    <!-- PART 1: DRAFT CONTENT REPOSITORY (เลือกเนื้อหาจากคลัง) -->
+    <div class="draft-library-section">
+      <div class="draft-library-head">
+        <div class="draft-title-wrap">
+          <span class="section-kicker">CONTENT REPOSITORY</span>
+          <h3 class="draft-library-heading">เลือกเนื้อหาจากคลัง</h3>
+          <p class="draft-library-desc">เลือกเนื้อหาฉบับร่างเพื่อดึงมาแสดงบน Live Preview และพากย์เสียง AI ทันที</p>
+        </div>
+        <div class="draft-library-actions">
+          <button type="button" class="draft-btn" id="btn-load-drafts">โหลดคลังเนื้อหา</button>
+          <button type="button" class="draft-btn" id="btn-select-all-drafts">เลือกทั้งหมด</button>
+          <button type="button" class="draft-btn" id="btn-clear-drafts">ล้างที่เลือก</button>
+        </div>
+      </div>
+      <div class="draft-library-container" id="draft-library-list">
+        <!-- Draft Cards populated by JS -->
+      </div>
+    </div>
+
+    <div class="panel-inner-divider"></div>
+
+    <!-- PART 2: STUDIO AI VOICE & NARRATION (ระบบเสียงพากย์สตูดิโอ & บทวิดีโอ) -->
+    <div class="voice-studio-section">
+      <div class="studio-voice-head">
+        <div class="voice-title-group">
+          <span class="section-kicker">STUDIO AI VOICE & NARRATION</span>
+          <h3 class="voice-studio-title">ระบบเสียงพากย์สตูดิโอ &amp; บทวิดีโอ (Studio AI Voice &amp; Script)</h3>
+          <p class="voice-sublabel">เลือกเสียงพากย์ AI ระดับสตูดิโอ พร้อมปรับสไตล์น้ำเสียง (พูดเร็ว, เล่าน่าสนใจ, ฉะฉาน) และสปีดความเร็ว ไร้เสียงหลอน 100%</p>
+        </div>
+        <div class="voice-header-badges">
+          <label class="voice-enable-toggle" title="เปิด/ปิด การใช้งานเสียงพากย์ AI">
+            <input type="checkbox" id="vdo-enable-voice" checked>
+            <span>Enable Google AI Live Voice</span>
+          </label>
+          <span class="voice-status-tag" id="voice-tts-status-pill">
+            <i class="dot-online"></i> Google AI Live Voice (Puck) พร้อมใช้งาน
+          </span>
+          <button type="button" class="btn-voice-test-pill" id="btn-quick-test-voice" title="กดเพื่อทดสอบฟังเสียงพากย์ AI ที่เลือกทันที">
+            <span class="voice-test-icon">🔊</span>
+            <span class="voice-test-label">ทดสอบเสียง</span>
+          </button>
+          <button type="button" class="btn-voice-stop-pill hidden" id="btn-quick-stop-voice" title="หยุดเสียง">
+            ⏹
+          </button>
+        </div>
+      </div>
+
+      <!-- ROW 1: VOICE, TONE, SPEED, NARRATION -->
+      <div class="voice-controls-row1">
+        <div class="voice-control-col">
+          <label class="voice-label" for="vdo-voice-select">
+            <span>เสียงพากย์ AI (VOICE)</span>
+            <span class="badge-tag tag-emerald">STUDIO &amp; LIVE</span>
+          </label>
+          <select id="vdo-voice-select" class="voice-select voice-select-main">
+            <optgroup label="Google Voice &amp; AI (เสียงพากย์ Google • แนะนำ)">
+              <option value="Google-Thai">Google Thai Voice (เสียง Google ภาษาไทยแท้ • ไร้โควตา 100% • แนะนำ)</option>
+              <option value="Puck" selected>Puck (ชาย: กระฉับกระเฉง มีพลัง ครีเอเตอร์สายเทค • Google AI)</option>
+              <option value="Kore">Kore (หญิง: สุภาพ ชัดเจน เป็นกันเอง • Google AI)</option>
+              <option value="Aoede">Aoede (หญิง: สดใส เล่าเรื่อง Storyteller • Google AI)</option>
+              <option value="Fenrir">Fenrir (ชาย: หนักแน่น ฉะฉาน ทรงพลัง • Google AI)</option>
+              <option value="Charon">Charon (ชาย: ทุ้มลึก สุขุม บรรยายสารคดี • Google AI)</option>
+            </optgroup>
+            <optgroup label="Microsoft Edge Neural (เสียงธรรมชาติระดับสตูดิโอ • ไร้โควตา 100% แนะนำสำหรับคลิปยาว)">
+              <option value="th-TH-NiwatNeural">คุณนิวัฒน์ (ชาย: เสียงฉะฉาน คมชัด พูดเร็ว สไตล์ครีเอเตอร์/ผู้ประกาศ)</option>
+              <option value="th-TH-PremwadeeNeural">คุณเปรมวดี (หญิง: เสียงนุ่มนวล สดใส ไพเราะ ชัดเจน)</option>
+              <option value="en-US-JennyNeural">Jenny (English US: Clear & Natural)</option>
+              <option value="en-US-GuyNeural">Guy (English US: Confident & Energetic)</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div class="voice-control-col">
+          <label class="voice-label" for="vdo-voice-tone">
+            <span class="text-purple-label">สไตล์น้ำเสียง (VOICE TONE)</span>
+            <span class="badge-tag tag-purple">อารมณ์เสียง</span>
+          </label>
+          <select id="vdo-voice-tone" class="voice-select voice-select-purple">
+            <option value="fast_crisp" selected>เล่าเรื่องให้ความรู้ พูดเร็ว กระฉับกระเฉง (TikTok/Reels)</option>
+            <option value="fun_story">เล่าเรื่องสนุกๆ ชวนติดตาม เพลินๆ (Fun Story)</option>
+            <option value="informative">เล่าเรื่องแบบมีสาระ ได้ข้อคิด ให้ความรู้ (Informative)</option>
+            <option value="deep_dive">เจาะลึก วิเคราะห์เข้มข้น ฉะฉาน (Deep Dive)</option>
+            <option value="movie_recap">สปอยหนัง เล่าเร็ว ชวนลุ้น (Movie Recap)</option>
+            <option value="horror">เล่าเรื่องผี / สยองขวัญ ลึกลับ ตื่นเต้น (Horror)</option>
+            <option value="storyteller">เล่าเรื่อง เพลิน น่าติดตาม (Story)</option>
+            <option value="articulate">ผู้เชี่ยวชาญ / วิชาการ ให้ความรู้ ฉะฉาน น่าเชื่อถือ</option>
+            <option value="calm">สุขุม นุ่มลึก มีสาระ สารคดี (Documentary)</option>
+            <option value="friendly">สดใส เป็นกันเอง สนุกสนาน</option>
+            <option value="comedy">ตลก เฮฮา กวนๆ มีม (เฉพาะโหมดตลก)</option>
+          </select>
+        </div>
+
+        <div class="voice-control-col">
+          <label class="voice-label" for="vdo-voice-speed">
+            <span class="text-blue-label">สปีดความเร็ว (VOICE SPEED)</span>
+            <span class="badge-tag tag-blue">ความเร็วพูด</span>
+          </label>
+          <select id="vdo-voice-speed" class="voice-select voice-select-blue">
+            <option value="1.0x">1.0x ความเร็วปกติ (Normal)</option>
+            <option value="1.15x" selected>1.15x กระชับ เล่าเพลิน (แนะนำ)</option>
+            <option value="1.25x">1.25x พูดเร็ว ฉะฉาน (Reels/TikTok)</option>
+            <option value="1.35x">1.35x สปีดเร็วทันใจ (Ultra Fast)</option>
+          </select>
+        </div>
+
+        <div class="voice-control-col">
+          <label class="voice-label" for="vdo-narration-mode">
+            <span class="text-indigo-label">โหมดการพากย์</span>
+            <span class="badge-tag tag-indigo">NARRATION</span>
+          </label>
+          <select id="vdo-narration-mode" class="voice-select voice-select-indigo">
+            <option value="continuous" selected>พูดยาวต่อเนื่องทีเดียว (Single-Take Story)</option>
+            <option value="scenes">แยกพากย์ทีละฉาก (Scene-by-Scene)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ROW 2: DURATION, FONT, LANGUAGE, & TTS PREVIEW ACTION -->
+      <div class="voice-controls-row2">
+        <div class="voice-control-col duration-col">
+          <label class="voice-label" for="vdo-story-duration">
+            <span class="text-amber-label">ความยาวบทความ / เล่าเรื่อง</span>
+            <button type="button" class="link-custom-duration" id="btn-toggle-custom-duration">ใส่ตัวเลขเอง</button>
+          </label>
+          <div class="duration-input-wrapper">
+            <select id="vdo-story-duration" class="voice-select voice-select-amber">
+              <option value="15">15 วินาที (~3-4 ซีน • สรุปสั้น)</option>
+              <option value="20" selected>20 วินาที (~4-5 ซีน • กระชับ - ค่าปัจจุบัน)</option>
+              <option value="30">30 วินาที (~6-7 ซีน • มาตรฐาน)</option>
+              <option value="45">45 วินาที (~9-10 ซีน • เล่าเรื่อง)</option>
+              <option value="60">60 วินาที (1 นาที • ละเอียด)</option>
+              <option value="90">90 วินาที (1.5 นาที • เจาะลึก)</option>
+              <option value="120">120 วินาที (2 นาที • คลิปยาว)</option>
+              <option value="180">180 วินาที (3 นาที • บรรยายเต็ม)</option>
+              <option value="300">300 วินาที (5 นาที • สารคดีย่อ)</option>
+              <option value="600">600 วินาที (10 นาที • สารคดีเข้มข้น)</option>
+              <option value="1800">1,800 วินาที (30 นาที • พอดแคสต์/บรรยาย)</option>
+              <option value="3600">3,600 วินาที (60 นาที • 1 ชั่วโมงเต็ม)</option>
+              <option value="custom">พิมพ์ตัวเลขเอง (Custom)...</option>
+            </select>
+          </div>
+          <div class="custom-duration-popover hidden" id="custom-duration-popover">
+            <input type="number" id="vdo-custom-duration-input" min="5" max="600" value="30" placeholder="วินาที">
+            <select id="vdo-custom-duration-unit">
+              <option value="sec" selected>วิ (วินาที)</option>
+              <option value="min">นาที (Min)</option>
+              <option value="hr">ชม. (ชั่วโมง)</option>
+            </select>
+            <button type="button" id="btn-save-custom-duration" class="primary-button text-xs">+ เพิ่ม</button>
+            <button type="button" id="btn-close-custom-duration" class="outline-button text-xs">✕</button>
+          </div>
+        </div>
+
+        <div class="voice-control-col">
+          <label class="voice-label" for="vdo-voice-lang">
+            <span>SCRIPT / VOICE LANGUAGE</span>
+            <span class="badge-tag tag-slate">LANGUAGE</span>
+          </label>
+          <select id="vdo-voice-lang" class="voice-select voice-select-slate">
+            <option value="th" selected>ภาษาไทย (TH)</option>
+            <option value="en">English (US)</option>
+          </select>
+        </div>
+
+        <!-- UNIFIED VOICE & 2-LINE SUBTITLES ACTION BUTTON -->
+        <div class="voice-control-col voice-action-col">
+          <label class="voice-label">
+            <span>สร้างเสียง &amp; ซับไตเติล (AI 2 ชั้น)</span>
+            <span class="voice-speaking-indicator hidden" id="voice-playing-indicator">
+              <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
+            </span>
+          </label>
+          <div class="voice-action-row">
+          <div class="voice-action-group">
+            <button type="button" class="btn-tts-preview btn-voice-sub-combo" id="btn-test-voice" title="ใช้ Google AI ตรวจกรองคำผิด สร้างเสียงพากย์ และจัดซับไตเติล 2 ชั้นลงใน Template ทันที">
+              <span class="btn-tts-icon">🎙️</span>
+              <span class="btn-tts-text">สร้างเสียงและซับไตเติล AI</span>
+            </button>
+            <button type="button" class="btn-tts-stop hidden" id="btn-stop-voice" title="หยุดเสียง">
+              ⏹
+            </button>
+          </div>
+          <div class="voice-generation-status hidden" id="voice-generation-status" role="status" aria-live="polite"><i></i><span>กำลังเตรียมงาน...</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="template-workspace">
+    <!-- LEFT COLUMN: จอวิดีโอจำลอง ซ้ายสุด -->
+    <section class="template-preview-panel">
+      <div class="template-preview-head">
+        <div>
+          <span class="section-kicker">LIVE PREVIEW</span>
+          <b>จอ Preview จำลอง</b>
+        </div>
+      </div>
+
+      <div class="preview-format-row" style="display:flex; justify-content:space-between; align-items:center; margin:10px 0; font-size:11px; color:#64748b; flex-wrap:wrap; gap:8px;">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span style="font-weight:600; color:#334155;">สัดส่วน:</span>
+          <div class="aspect-pill-group" style="display:flex; gap:4px;">
+            <button type="button" class="aspect-pill active" data-aspect="9:16">9:16 แนวตั้ง</button>
+            <button type="button" class="aspect-pill" data-aspect="16:9">16:9 แนวนอน</button>
+            <button type="button" class="aspect-pill" data-aspect="1:1">1:1 สี่เหลี่ยม</button>
+            <button type="button" class="aspect-pill" data-aspect="4:5">4:5 ฟีด</button>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          
+          <div>
+            ขนาด: <b id="preview-resolution-label" style="color:#0f172a; font-weight:700;">1080 × 1920 px</b>
+          </div>
+        </div>
+        <select id="preview-size" class="hidden"></select>
+      </div>
+
+      <!-- SIMULATED VIDEO STAGE -->
+      <section class="live-canvas-panel template-editor-canvas">
+        <div class="live-canvas-top">
+          <b><i></i> CODEVDO LIVE CANVAS STUDIO</b>
+          <span id="live-canvas-meta">9:16 • 1080x1920 • 30fps</span>
+        </div>
+        <div class="live-canvas-stage-wrap">
+          <div id="live-canvas-screen" class="live-canvas-screen template-soft">
+            <div class="live-canvas-backdrop" id="live-canvas-backdrop"></div>
+            <div class="live-canvas-overlays" id="live-canvas-overlays"></div>
+            <div class="live-canvas-watermark">✦ PREVIEW CANVAS • SCENE <b id="live-canvas-scene">01</b></div>
+          </div>
+          <div id="preview-readiness-warning" class="preview-readiness-warning">
+            <div class="preview-readiness-card">
+              <span class="preview-readiness-icon">▶</span>
+              <b id="preview-readiness-title">กรุณาสร้างเสียงพากย์ก่อน</b>
+              <p id="preview-readiness-message">สร้างเสียงพากย์ก่อนเพื่อให้เล่นเสียงในพรีวิวได้ จากนั้นดึงรูปภาพหรือวิดีโอเพื่อแสดงภาพประกอบ</p>
+              <small id="preview-readiness-details">เสียงพากย์: รอสร้าง · รูป/วิดีโอ: รอดึง</small>
+            </div>
+          </div>
+        </div>
+        <div class="live-canvas-controls">
+          <div class="live-canvas-buttons">
+            <button id="live-canvas-play" class="canvas-play" type="button">Pause</button>
+            <button id="live-canvas-restart" type="button">Restart</button>
+            <input id="live-canvas-scrub" type="range" min="0" max="30" value="0" step="0.1">
+            <span id="live-canvas-time">0.0s / 30.0s</span>
+          </div>
+          <div class="live-canvas-progress"><i id="live-canvas-progress-fill"></i></div>
+          <small id="live-canvas-caption">แสดงตัวอย่างหัวข้อ ซับไตเติล และลูกเล่นตามเทมเพลตอัตโนมัติ</small>
+        </div>
+      </section>
+
+      <!-- PIXABAY MEDIA FETCH FOR BACKGROUND -->
+      <section class="pixabay-fetch">
+        <div class="fetch-head">
+          <div>
+            <span class="section-kicker">PIXABAY SEARCH</span>
+            <b>ดึงรูป/คลิปมาใส่ใน Live Preview</b>
+          </div>
+          <span class="pix-status" id="template-pix-status">พร้อมใช้งาน</span>
+          <button class="clear-preview" id="clear-template-preview" type="button">ล้าง Preview</button>
+        </div>
+        <label class="pix-tag-label" for="template-hashtags">ค้นหา / Hashtag (เว้นวรรคได้หลายคำ)</label>
+        <input id="template-hashtags" class="template-hashtags" placeholder="#nature #travel #sunset">
+        <div class="pix-counts">
+          <label><span>จำนวนรูป</span><input id="template-image-count" type="number" min="0" max="30" value="6"></label>
+          <label><span>จำนวนวิดีโอ</span><input id="template-video-count" type="number" min="0" max="30" value="2"></label>
+        </div>
+        <button class="primary-button pix-fetch-button" id="template-pix-fetch" type="button">ดึงภาพ/วิดีโอจาก Pixabay <span>↓</span></button>
+        <div class="media-hint" id="template-pix-hint">ใส่ #แฮชแท็ก หรือคำค้นเพื่อดึงสื่อมาแสดงในจอจำลอง</div>
+        <div class="chroma-global-bar">
+          <label for="chroma-auto-detect">
+            <input type="checkbox" id="chroma-auto-detect" checked style="accent-color:#16a34a;cursor:pointer;">
+            <span>🟢 ตัดฉากเขียวอัตโนมัติ (Chroma Key Green Screen)</span>
+          </label>
+          <span style="font-size:8.5px;color:#15803d;">ลบพื้นหลังเขียวให้อัตโนมัติทุกคลิป</span>
+        </div>
+        <div class="template-media-grid" id="template-media-results"></div>
+      </section>
+    </section>
+
+    <!-- RIGHT COLUMN: คอลัมน์ขวา -->
+    <aside class="template-controls">
+<section class="template-options">
+        <div class="options-heading">
+          <div>
+            <span class="section-kicker">VISUAL STYLE</span>
+            <b>เลือกเทมเพลตและฟอนต์</b>
+          </div>
+          <button type="button" class="outline-button text-xs" id="random-template-button">🎲 สุ่มเทมเพลต</button>
+        </div>
+        <div class="template-field">
+          <span>สัดส่วนและขนาด</span>
+          <b class="template-format-summary" id="template-format-summary">Facebook Reels • 1080 x 1920 (9:16)</b>
+        </div>
+        <label class="template-field">
+          <span>Font ตัวหนังสือบนจอ</span>
+          <select id="template-font">
+            <option value="Kanit">Kanit (คานิท - ยอดนิยม)</option>
+            <option value="Prompt">Prompt (พร้อมท์ - เรียบหรู)</option>
+            <option value="Sarabun">Sarabun (สารบรรณ - คลาสสิก)</option>
+            <option value="Mitr">Mitr (มิตร - เป็นมิตร)</option>
+            <option value="Chakra Petch">Chakra Petch (จักรเพชร - ไซเบอร์)</option>
+            <option value="Pridi">Pridi (ปรีดี - นิตยสาร)</option>
+            <option value="DM Sans">DM Sans (สากล)</option>
+          </select>
+        </label>
+        <div class="preset-title">Template วิดีโอยอดนิยม • AIPost 14 สไตล์</div>
+        <div class="template-library-search">
+          <input id="preset-search" placeholder="ค้นหา Template...">
+          <span id="preset-count-label">14 / 14</span>
+        </div>
+        <div id="preset-library-grid" class="preset-library-grid compact-template-library"></div>
+      </section>
+
+      <!-- MEDIA TRANSITION EFFECTS (10 Effects) -->
+      <section class="transition-studio compact-transition-studio">
+        <div class="transition-studio-head">
+          <div>
+            <span class="section-kicker">MEDIA TRANSITION EFFECTS</span>
+            <b>ลูกเล่นตอนเปลี่ยนรูปภาพและวิดีโอ (10 แบบ)</b>
+          </div>
+          <span id="transition-mode-label" class="transition-badge-tag">สมูท 100% ไม่กระพริบดำ</span>
+        </div>
+        <div class="transition-chip-grid" id="transition-chip-grid"></div>
+      </section>
+
+      <!-- SLIDE CUT PACING -->
+      <div class="slide-pacing-panel">
+        <div class="slide-pacing-heading">
+          <b>จังหวะการเปลี่ยนสไลด์ภาพ / วิดีโอ (Slide Cut Pacing)</b>
+          <small>ปรับความเร็วการตัดเปลี่ยนภาพใน Live Preview</small>
+        </div>
+        <div class="slide-pacing-options">
+          <button id="pacing-auto" class="pacing-choice active" type="button">อัตโนมัติ (Default ~4.5 วินาที)</button>
+          <button id="pacing-custom" class="pacing-choice" type="button">กำหนดวินาทีเอง</button>
+          <label id="pacing-seconds-wrap" class="pacing-seconds hidden">
+            วินาที / สไลด์: <input id="pacing-seconds" type="number" min="1" max="60" step="0.5" value="4.5">
+          </label>
+        </div>
+        <div class="playlist-status" id="playlist-status">พร้อมแสดงสไลด์และลูกเล่นเปลี่ยนฉาก</div>
+      </div>
+
+      <!-- RENDER VIDEO STUDIO & RESOLUTION (แทนปุ่มบันทึก) -->
+      <div class="template-render-panel" id="template-render-panel">
+        <div class="render-panel-head">
+          <span class="section-kicker">VIDEO EXPORT & RENDER</span>
+          <h4>เรนเดอร์วิดีโอ (Render to MP4)</h4>
+          <p>เลือกความคมชัด แล้วเรนเดอร์เป็นไฟล์ MP4 คุณภาพสูงด้วย FFmpeg</p>
+        </div>
+        
+        <div class="render-quality-control">
+          <label class="field-label" for="vdo-render-quality">ความชัดคลิป (Video Resolution)</label>
+          <select id="vdo-render-quality" class="voice-select">
+            <option value="1080p" selected>1080p Full HD (1080 × 1920 • คมชัดสูง แนะนำ)</option>
+            <option value="720p">720p HD (720 × 1280 • เรนเดอร์เร็ว ประหยัดพื้นที่)</option>
+            <option value="2k">2K QHD (1440 × 2560 • ละเอียดคมชัดพิเศษ)</option>
+            <option value="4k">4K Ultra HD (2160 × 3840 • คมชัดสูงสุด)</option>
+          </select>
+          <label class="field-label" for="vdo-render-fps" style="display:block;margin-top:12px;">อัตราเฟรม (Frame rate)</label>
+          <select id="vdo-render-fps" class="voice-select">
+            <option value="30" selected>30 FPS · แนะนำ ลื่นและเรนเดอร์ไว</option>
+            <option value="60">60 FPS · เคลื่อนไหวละเอียดขึ้น</option>
+          </select>
+          <small style="display:block;margin-top:6px;color:#7b8799;">30 FPS เหมาะกับคลิปทั่วไปและช่วยลดอาการกระตุกระหว่างเรนเดอร์</small>
+        </div>
+
+        <button class="primary-button render-main-btn" id="btn-render-mp4" type="button">
+          🎬 เรนเดอร์วิดีโอ MP4 (Render Video) <span>↓</span>
+        </button>
+
+        <div class="render-progress-box hidden" id="render-progress-box">
+          <div class="render-progress-status">
+            <span id="render-status-text">กำลังเตรียมเรนเดอร์...</span>
+            <span class="render-progress-actions"><span id="render-percent-text">0%</span><button type="button" id="btn-cancel-single-render" class="render-cancel-button hidden">ยกเลิก</button></span>
+          </div>
+          <div class="render-progress-bar"><div class="render-progress-fill" id="render-progress-fill"></div></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+</div></main><script>document.querySelectorAll('.mock-option').forEach(b=>b.addEventListener('click',()=>{document.querySelector('#preview').className='mock-preview '+b.dataset.design;document.querySelectorAll('.mock-option').forEach(x=>x.classList.toggle('active',x===b))}));document.querySelector('#preview').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.classList.contains('mock-option')){e.preventDefault();}});</script></body></html>

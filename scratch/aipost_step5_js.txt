@@ -1,0 +1,826 @@
+
+/* --- Lines 2242 to 2514 --- */
+  // ---------------------------------------------------------------------------
+  // 8. FULL ONE-CLICK PIPELINE: SCRIPT + RANDOM TEMPLATE + GOOGLE AI LIVE VOICE
+  // ---------------------------------------------------------------------------
+  async function createFullAiVideoFromCurrentArticle() {
+    if (state.isGeneratingScript || state.isSynthesizingVoice) return;
+
+    const topicInput = document.getElementById('vdoTopicInput');
+    const contentInput = document.getElementById('vdoArticleContentInput');
+    if (topicInput) state.topic = topicInput.value.trim() || state.topic;
+    if (contentInput) state.articleContent = contentInput.value.trim();
+    reportBatchStage('media');
+
+    // Auto-balance hashtags if not already 3 English + 2 Thai
+    const balancedPipe = balanceArticleHashtagsSync(state.articleContent, state.topic);
+    if (balancedPipe !== state.articleContent) {
+      state.articleContent = balancedPipe;
+      if (contentInput) contentInput.value = balancedPipe;
+      if (state.activeQueueId) {
+        const curQ = state.queue.find((q) => q.id === state.activeQueueId);
+        if (curQ) { curQ.content = balancedPipe; saveQueueToStorage(); }
+      }
+    }
+
+    // Auto-refresh copyright-free stock media when the topic has changed or no visual media is loaded
+    const autoStockCheck = document.getElementById('vdoAutoStockMediaCheck');
+    const hasVisualMedia = state.assets.some((a) => a.type === 'image' || a.type === 'video');
+    if (
+      (!autoStockCheck || autoStockCheck.checked) &&
+      (state.lastStockMediaTopic !== state.topic || !hasVisualMedia)
+    ) {
+      await fetchCopyrightFreeMediaForArticle(true);
+    }
+
+    if (state.voiceTone !== 'horror') {
+      if (state.resolvedStyleId === 'horror-ghost-story') {
+        state.resolvedStyleId = 'slide-zoom';
+      }
+      if (state.templateMode === 'horror-ghost-story') {
+        state.templateMode = 'random';
+      }
+    }
+
+    // 1. If templateMode is 'random', roll a fresh random template
+    if (state.templateMode === 'random') {
+      pickRandomStylePreset(false);
+    }
+
+    const activeStyle =
+      CONTENT_STYLE_PRESETS.find((s) => s.id === state.resolvedStyleId) ||
+      CONTENT_STYLE_PRESETS[0];
+
+    const mainBtn = document.getElementById('btnVdoGenerateFull');
+    const statusBanner = document.getElementById('vdoBuildProgressBanner');
+    const statusText = document.getElementById('vdoBuildProgressText');
+    const progressBar = document.getElementById('vdoBuildProgressBar');
+
+    const origBtnHtml = mainBtn ? mainBtn.innerHTML : '';
+    if (mainBtn) {
+      mainBtn.disabled = true;
+      mainBtn.innerHTML = `<span class="animate-spin inline-block"></span> Building Video Script + Google AI Voice...`;
+    }
+    if (statusBanner) statusBanner.classList.remove('hidden');
+    if (progressBar) progressBar.style.width = '12%';
+    if (statusText) {
+      statusText.innerText = `Step 1/3: Converting article into video scenes (${activeStyle.name})...`;
+    }
+
+    state.isGeneratingScript = true;
+    reportBatchStage('script', `เทมเพลต ${activeStyle.name}`);
+
+    try {
+      // Step A: Generate Scenes from Article via Backend Gemini API
+      const scriptRes = await fetch('/api/video/script', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          topic: state.topic,
+          content: state.articleContent,
+          style_name: activeStyle.name,
+          scene_count: state.sceneCount,
+          target_duration: state.storyDuration || 20,
+          language: state.language,
+          mode: state.narrationMode,
+          tone: state.voiceTone || 'fast_crisp',
+        }),
+      });
+
+      if (scriptRes.ok) {
+        const scriptData = await scriptRes.json();
+        if (Array.isArray(scriptData.scenes) && scriptData.scenes.length > 0) {
+          const rawSpokenLines = scriptData.scenes.map((s) => cleanSpokenSubtitles(String(s.subtitle || s.caption || '')));
+          const cleanPhrases = splitIntoSubtitlePhrases(rawSpokenLines);
+          state.subtitlesText = cleanPhrases.join('\n');
+          state.captionsText = state.subtitlesText;
+
+          const capEl = document.getElementById('vdoCaptionsTextarea');
+          const subEl = document.getElementById('vdoSubtitlesTextarea');
+          if (capEl) capEl.value = state.captionsText;
+          if (subEl) subEl.value = state.subtitlesText;
+        }
+      }
+    } catch (scriptErr) {
+      console.warn('Script API fallback:', scriptErr);
+      applyLocalArticleBreakdown(state.topic, state.articleContent);
+    } finally {
+      state.isGeneratingScript = false;
+    }
+
+    // Step B: Synthesize Google AI Live Voice (Continuous Single-Take or Scene-by-Scene)
+    const subtitlePhrases = splitIntoSubtitlePhrases(state.subtitlesText || state.captionsText);
+    if (subtitlePhrases.length > 0) {
+      state.subtitlesText = subtitlePhrases.join('\n');
+      state.captionsText = state.subtitlesText;
+      const capEl = document.getElementById('vdoCaptionsTextarea');
+      const subEl = document.getElementById('vdoSubtitlesTextarea');
+      if (capEl) capEl.value = state.captionsText;
+      if (subEl) subEl.value = state.subtitlesText;
+    }
+
+    state.voiceScenes = [];
+    state.continuousVoiceAsset = null;
+
+    if (state.enableAiVoice && subtitlePhrases.length > 0) {
+      state.isSynthesizingVoice = true;
+      reportBatchStage('voice', `เสียง ${state.voiceName}`);
+      try {
+        if (state.narrationMode === 'continuous') {
+          // Single-Take continuous voiceover (พูดยาวต่อเนื่องทีเดียว และซิงค์ซับไตเติลตรงกับเสียงพูด 100%)
+          const fullStory = subtitlePhrases.join(' ').replace(/\s+/g, ' ').trim();
+
+          if (fullStory) {
+            if (progressBar) progressBar.style.width = '45%';
+            if (statusText) {
+              statusText.innerText = `Step 2/3: Synthesizing Google AI Live Voice (พูดยาวทีเดียว: ${state.voiceName})...`;
+            }
+
+            const tts = await synthesizeVoiceLine(fullStory, state.voiceName);
+            state.continuousVoiceAsset = {
+              id: `ai-voice-continuous-${Date.now()}`,
+              name: `Full Story Narration (${state.voiceName})`,
+              type: 'audio',
+              url: tts.url,
+              duration: tts.durationSec,
+              durationSec: tts.durationSec,
+              speechStartSec: tts.speechStartSec,
+              speechEndSec: tts.speechEndSec,
+              envelope: tts.envelope,
+              windowSec: tts.windowSec,
+              voiceName: state.voiceName,
+              text: fullStory,
+              engine: tts.engine,
+            };
+            if (progressBar) progressBar.style.width = '88%';
+          }
+        } else {
+          // Scene-by-scene narration mode
+          for (let i = 0; i < subtitlePhrases.length; i++) {
+            const spokenLine = subtitlePhrases[i];
+            const pct = Math.round(20 + ((i + 1) / subtitlePhrases.length) * 70);
+            if (progressBar) progressBar.style.width = `${pct}%`;
+            if (statusText) {
+              statusText.innerText = `Step 2/3: Synthesizing Google AI Live Voice (${state.voiceName}) Line ${i + 1}/${subtitlePhrases.length}...`;
+            }
+
+            const tts = await synthesizeVoiceLine(spokenLine, state.voiceName);
+            const audioAsset = {
+              id: `ai-voice-${Date.now()}-${i + 1}`,
+              name: `Voice Line ${i + 1} (${state.voiceName})`,
+              type: 'audio',
+              url: tts.url,
+              duration: tts.durationSec,
+            };
+
+            state.voiceScenes.push({
+              asset: audioAsset,
+              durationSec: tts.durationSec,
+              voiceName: state.voiceName,
+              text: spokenLine,
+              engine: tts.engine,
+            });
+          }
+        }
+      } catch (voiceErr) {
+        console.error('Voice synthesis error:', voiceErr);
+        if (typeof window.showToast === 'function') {
+          window.showToast(`Voiceover Notice: ${voiceErr.message}`, '');
+        }
+      } finally {
+        state.isSynthesizingVoice = false;
+      }
+    }
+
+    // Step C: Build VideoSpec, Sync Media Cache, and Play!
+    reportBatchStage('assemble', `กำลังรวมภาพ เสียง และซับไตเติล`);
+    if (progressBar) progressBar.style.width = '100%';
+    if (statusText) {
+      statusText.innerText = ` Video Built Successfully! (${activeStyle.name} • ${state.selectedResolutionId})`;
+    }
+
+    rebuildVideoSpec();
+    state.currentTime = 0;
+    state.isPlaying = true;
+
+    // Mark active queue item as ready
+    if (state.activeQueueId) {
+      const qItem = state.queue.find((q) => q.id === state.activeQueueId);
+      if (qItem) {
+        qItem.status = 'ready';
+        saveQueueToStorage();
+        renderVideoQueueList();
+      }
+    }
+
+    if (mainBtn) {
+      mainBtn.disabled = false;
+      mainBtn.innerHTML = origBtnHtml;
+    }
+
+    if (typeof window.showToast === 'function') {
+      window.showToast(
+        ` Video built (${state.selectedResolutionId}) + ${state.voiceName} AI Voiceover ready!`,
+        ''
+      );
+    }
+
+    setTimeout(() => {
+      if (statusBanner) statusBanner.classList.add('hidden');
+    }, 4000);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 9. AUTO VIDEO SPEC GENERATOR (Adapted from CodeVDO/src/engine/autoGenerator.ts)
+  // ---------------------------------------------------------------------------
+  function shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function rebuildVideoSpec() {
+    const capEl = document.getElementById('vdoCaptionsTextarea');
+    const subEl = document.getElementById('vdoSubtitlesTextarea');
+    if (subEl) {
+      state.subtitlesText = subEl.value;
+      state.captionsText = subEl.value;
+      if (capEl && capEl.value !== subEl.value) {
+        capEl.value = subEl.value;
+      }
+    } else if (capEl) {
+      state.captionsText = capEl.value;
+      state.subtitlesText = capEl.value;
+    }
+
+    const style =
+      CONTENT_STYLE_PRESETS.find((s) => s.id === state.resolvedStyleId) ||
+      CONTENT_STYLE_PRESETS[0];
+
+    const resPreset =
+      RESOLUTION_PRESETS.find((r) => r.id === state.selectedResolutionId) ||
+      RESOLUTION_PRESETS[0];
+
+    const width = resPreset.width;
+    const height = resPreset.height;
+    const cx = Math.round(width / 2);
+    const cy = Math.round(height / 2);
+
+    const parsedSubtitles = splitIntoSubtitlePhrases(
+      state.subtitlesText && state.subtitlesText.trim()
+
+/* --- Lines 6115 to 6204 --- */
+
+    const rendered = await offlineCtx.startRendering();
+    console.log(`[AudioMix] Rendered mixed audio: ${rendered.duration.toFixed(2)}s, ${rendered.numberOfChannels}ch, ${rendered.sampleRate}Hz`);
+    return rendered;
+  }
+
+  async function exportCurrentVideo(autoDownload = false) {
+    if (!state.spec || state.isExporting) return null;
+
+    state.lastExportError = '';
+    reportBatchStage('export');
+
+    state.isExporting = true;
+    state.isPlaying = false;
+    state.mediaCache.audios.forEach((a) => a.pause());
+
+    const btn = document.getElementById('btnVdoExportVideo');
+    const progWrap = document.getElementById('vdoExportProgressWrap');
+    const progBar = document.getElementById('vdoExportProgressBar');
+    const progText = document.getElementById('vdoExportProgressText');
+
+    const origBtnHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = `<span class="animate-spin inline-block"></span> Step 7: Rendering Final Video...`;
+    }
+    if (progWrap) progWrap.classList.remove('hidden');
+
+    try {
+      const spec = state.spec;
+      const fps = spec.meta.fps || 30;
+      const duration = spec.meta.duration || 10;
+      const totalFrames = Math.max(1, Math.ceil(duration * fps));
+
+      const scale = Number(state.exportScale) || 0.75;
+      const rawW = Math.round(spec.meta.width * scale);
+      const rawH = Math.round(spec.meta.height * scale);
+      const width = rawW % 2 === 0 ? rawW : rawW + 1;
+      const height = rawH % 2 === 0 ? rawH : rawH + 1;
+
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = width;
+      offCanvas.height = height;
+      const ctx = offCanvas.getContext('2d', { alpha: false });
+
+      // Prefer WebM with Opus for 100% audio guarantee in Chromium MediaRecorder
+      const mimeCandidates = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm',
+        'video/mp4;codecs=avc1,mp4a.40.2',
+        'video/mp4',
+      ];
+      let chosenMime = 'video/webm';
+      for (const m of mimeCandidates) {
+        if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m)) {
+          chosenMime = m;
+          break;
+        }
+      }
+
+      const ext = chosenMime.includes('mp4') ? 'mp4' : 'webm';
+      const canvasStream = offCanvas.captureStream(fps);
+      const videoTrack = canvasStream && canvasStream.getVideoTracks ? canvasStream.getVideoTracks()[0] : null;
+
+      // Mix Google AI Voiceover audio tracks into the exported video stream
+      const mixedAudio = await mixTimelineAudio(spec);
+      let audioCtx = null;
+      let audioSource = null;
+      let dest = null;
+
+      if (mixedAudio) {
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)({
+            sampleRate: mixedAudio.sampleRate || 48000
+          });
+          if (audioCtx.state === 'suspended') {
+            await audioCtx.resume();
+          }
+          dest = audioCtx.createMediaStreamDestination();
+          audioSource = audioCtx.createBufferSource();
+          audioSource.buffer = mixedAudio;
+          audioSource.connect(dest);
+        } catch (e) {
+          console.warn('Could not attach audio stream to recorder:', e);
+        }
+      }
+
+      const audioTracks = (dest && dest.stream) ? dest.stream.getAudioTracks() : [];
+      console.log(`[Export] Video tracks: ${canvasStream.getVideoTracks().length}, Audio tracks: ${audioTracks.length}, MIME: ${chosenMime}`);
+
+/* --- Lines 6462 to 6745 --- */
+      // Step 7 & Step 8: Render Final Video and open Step 8 Final Video Preview Player
+      await exportCurrentVideo(false);
+    } finally {
+      if (startBtn) {
+        startBtn.disabled = false;
+        startBtn.innerHTML = origHtml;
+      }
+    }
+  }
+
+  const BATCH_VIDEO_STAGES = [
+    ['template', 'สุ่มเทมเพลต'], ['media', 'โหลดภาพและวิดีโอ'], ['script', 'เจนบท'],
+    ['voice', 'เจนเสียงพากย์'], ['assemble', 'รวมคลิป'], ['export', 'Export']
+  ];
+  let batchDashboardItems = [];
+  let batchOutputDirectoryHandle = null;
+
+  async function chooseBatchOutputDirectory() {
+    if (typeof window.showDirectoryPicker !== 'function') {
+      window.showToast?.('เบราว์เซอร์นี้เลือกโฟลเดอร์โดยตรงไม่ได้ กรุณาใช้ Chrome หรือ Edge');
+      return false;
+    }
+    try {
+      batchOutputDirectoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+      const label = document.getElementById('batchClipOutputDirectoryName');
+      if (label) label.textContent = `โฟลเดอร์ปลายทาง: ${batchOutputDirectoryHandle.name}`;
+      window.showToast?.(`เลือกโฟลเดอร์ ${batchOutputDirectoryHandle.name} แล้ว`);
+      return true;
+    } catch (error) {
+      if (error?.name !== 'AbortError') window.showToast?.(`เลือกโฟลเดอร์ไม่สำเร็จ: ${error.message}`);
+      return false;
+    }
+  }
+
+  function renderBatchDashboard() {
+    const rows = document.getElementById('batchDashboardRows');
+    const summary = document.getElementById('batchDashboardSummary');
+    if (!rows) return;
+    const done = batchDashboardItems.filter((item) => item.status === 'done').length;
+    const failed = batchDashboardItems.filter((item) => item.status === 'failed').length;
+    const active = batchDashboardItems.find((item) => item.status === 'active');
+    if (summary) summary.textContent = active
+      ? `คลิป ${active.index + 1}/${batchDashboardItems.length} · ${active.stageLabel}`
+      : `${done} เสร็จ${failed ? ` · ${failed} ผิดพลาด` : ''} / ${batchDashboardItems.length} คลิป`;
+    rows.innerHTML = batchDashboardItems.map((item) => {
+      const currentStageIndex = BATCH_VIDEO_STAGES.findIndex(([key]) => key === item.stage);
+      const stages = BATCH_VIDEO_STAGES.map(([key, label], index) => {
+        const isDone = item.status === 'done' || (currentStageIndex >= 0 && index < currentStageIndex);
+        const isCurrent = item.status === 'active' && key === item.stage;
+        const className = isDone ? 'bg-emerald-100 text-emerald-800' : isCurrent ? 'bg-blue-600 text-white animate-pulse' : 'bg-slate-100 text-slate-500';
+        return `<span class="rounded-md px-2 py-1 text-[10px] font-semibold ${className}">${isDone ? '✓ ' : ''}${label}</span>`;
+      }).join('');
+      const badgeClass = item.status === 'done' ? 'bg-emerald-100 text-emerald-800' : item.status === 'failed' ? 'bg-rose-100 text-rose-800' : item.status === 'active' ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600';
+      const badgeText = item.status === 'done' ? 'เสร็จแล้ว' : item.status === 'failed' ? 'ผิดพลาด' : item.status === 'active' ? `กำลัง${item.stageLabel}` : 'รอคิว';
+      return `<article class="rounded-xl border border-slate-200 p-3 space-y-2.5"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><h4 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.topic)}</h4><p class="text-[11px] text-slate-500">${escapeHtml(item.detail || item.voice || '')}</p></div><span class="shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${badgeClass}">${badgeText}</span></div><div class="flex flex-wrap gap-1.5">${stages}</div>${item.error ? `<p class="text-xs text-rose-700">${escapeHtml(item.error)}</p>` : ''}</article>`;
+    }).join('');
+  }
+
+  function setBatchDashboardStage(index, stage, detail = '') {
+    const item = batchDashboardItems[index];
+    if (!item) return;
+    item.stage = stage;
+    item.stageLabel = BATCH_VIDEO_STAGES.find(([key]) => key === stage)?.[1] || stage;
+    item.detail = detail || item.detail;
+    item.status = stage === 'done' ? 'done' : stage === 'failed' ? 'failed' : 'active';
+    renderBatchDashboard();
+  }
+
+  function reportBatchStage(stage, detail = '') {
+    if (state.batchRun) setBatchDashboardStage(state.batchRun.index, stage, detail);
+  }
+
+  function escapeHtml(value) {
+    return String(value || '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+  }
+
+  async function createBatchVideos(items, options = {}) {
+    const button = document.getElementById('btnStartBatchClipCreation');
+    const progress = document.getElementById('batchClipProgress');
+    const styles = CONTENT_STYLE_PRESETS.filter((preset) => preset.id !== 'horror-ghost-story');
+    const transitions = ALL_TRANSITIONS.slice();
+    if (items.length > styles.length || items.length > transitions.length) {
+      window.showToast?.(`สร้างได้ไม่เกิน ${Math.min(styles.length, transitions.length)} คลิปต่อชุด เพื่อให้เทมเพลตและทรานซิชันไม่ซ้ำกัน`);
+      return;
+    }
+    const sourceIds = ['pexels', 'pixabay', 'youtube'];
+    if (!sourceIds.some((source) => options.sources?.[source])) {
+      window.showToast?.('เลือกแหล่งสื่ออย่างน้อย 1 แหล่งก่อนเริ่ม');
+      return;
+    }
+    const shuffle = (list) => list.map((value) => ({ value, sort: Math.random() })).sort((a, b) => a.sort - b.sort).map((entry) => entry.value);
+    const styleBag = shuffle(styles).slice(0, items.length);
+    const transitionBag = shuffle(transitions).slice(0, items.length);
+    const voiceBag = shuffle(options.voices?.length ? options.voices : [options.primaryVoice || state.voiceName]);
+    if (!voiceBag.length) return;
+    const voiceCycle = items.map((_, index) => voiceBag[index % voiceBag.length]);
+    const outputs = [];
+    batchDashboardItems = items.map((item, index) => ({ index, topic: item.topic || `คลิป ${index + 1}`, status: 'pending', stage: '', stageLabel: '', detail: '' }));
+    renderBatchDashboard();
+    if (button) { button.disabled = true; button.textContent = 'กำลังเตรียมชุดวิดีโอ…'; }
+    if (progress) { progress.classList.remove('hidden'); progress.innerHTML = '<div class="font-semibold">เตรียมเริ่มสร้างคลิป…</div><button type="button" class="hidden mt-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white" id="btnDownloadAllBatchClips" onclick="downloadAllBatchClips()">ดาวน์โหลดคลิปที่สร้างทั้งหมด</button><div class="mt-2 space-y-1" id="batchClipOutputLinks"></div>'; }
+    const outputLinks = document.getElementById('batchClipOutputLinks');
+    try {
+      state.templateMode = 'preset';
+      state.enableAiVoice = options.enableVoice !== false;
+      state.voiceTone = options.voiceTone || state.voiceTone;
+      state.voiceEmotion = options.emotion || 'natural';
+      state.voiceSpeed = options.voiceSpeed || state.voiceSpeed;
+      state.narrationMode = options.narrationMode || state.narrationMode;
+      state.selectedFont = options.font || state.selectedFont;
+      state.language = options.language || state.language;
+      const voiceControls = [
+        ['vdoVoiceToneSelect', state.voiceTone], ['vdoVoiceSpeedSelect', state.voiceSpeed],
+        ['vdoNarrationModeSelect', state.narrationMode], ['vdoFontSelect', state.selectedFont],
+        ['vdoLanguageSelect', state.language], ['vdoEnableAiVoice', state.enableAiVoice],
+      ];
+      voiceControls.forEach(([id, value]) => {
+        const control = document.getElementById(id);
+        if (!control) return;
+        if (control.type === 'checkbox') control.checked = Boolean(value);
+        else control.value = String(value);
+      });
+      await setStoryDuration(options.duration || 20, false);
+      state.exportScale = Number(options.quality) || 0.75;
+      const qualitySelects = [document.getElementById('vdoExportScaleSelect'), document.getElementById('vdoExportScaleSelectStep7')];
+      qualitySelects.forEach((select) => { if (select) select.value = String(state.exportScale); });
+      const imageCount = document.getElementById('vdoStockImageCountInput');
+      const videoCount = document.getElementById('vdoStockVideoCountInput');
+      if (imageCount) imageCount.value = String(Math.max(0, options.imageCount ?? 10));
+      if (videoCount) videoCount.value = String(Math.max(0, options.videoCount ?? 10));
+      [['vdoSrcPexels', 'pexels'], ['vdoSrcPixabay', 'pixabay'], ['vdoSrcYoutube', 'youtube']].forEach(([id, key]) => {
+        const input = document.getElementById(id);
+        if (input) input.checked = Boolean(options.sources?.[key]);
+      });
+      for (let index = 0; index < items.length; index += 1) {
+        const item = items[index];
+        state.batchRun = { index, total: items.length };
+        state.activeQueueId = null;
+        state.topic = item.topic || `คลิป ${index + 1}`;
+        state.articleContent = item.content || state.topic;
+        state.assets = state.assets.filter((asset) => !/^(ai-stock-|wikimedia-|pexels-|pixabay-|youtube-|post-img-)/.test(String(asset.id)));
+        state.lastStockMediaTopic = '';
+        const topicInput = document.getElementById('vdoTopicInput');
+        const contentInput = document.getElementById('vdoArticleContentInput');
+        if (topicInput) topicInput.value = state.topic;
+        if (contentInput) contentInput.value = state.articleContent;
+        const keywordInput = document.getElementById('vdoStockKeywordsInput');
+        if (keywordInput) { keywordInput.dataset.userEdited = 'false'; syncStockKeywordInput(true); }
+        const voice = voiceCycle[index];
+        state.voiceName = voice;
+        const voiceSelect = document.getElementById('vdoVoiceSelect');
+        if (voiceSelect) voiceSelect.value = voice;
+        state.resolvedStyleId = styleBag[index].id;
+        state.transitionMode = transitionBag[index];
+        setBatchDashboardStage(index, 'template', `${styleBag[index].name} · ${transitionBag[index]} · เสียง ${voice}`);
+        renderTemplateCards();
+        saveStudioSettings();
+        rebuildVideoSpec();
+        if (progress) progress.firstElementChild.textContent = `กำลังสร้างคลิป ${index + 1}/${items.length}: ${state.topic} · ${styleBag[index].name} · ${transitionBag[index]}`;
+        if (button) button.textContent = `กำลังสร้างคลิป ${index + 1}/${items.length}…`;
+        setBatchDashboardStage(index, 'media');
+        await fetchCopyrightFreeMediaForArticle(true);
+        await createFullAiVideoFromCurrentArticle();
+        setBatchDashboardStage(index, 'export');
+        const rendered = await exportCurrentVideo(false);
+        if (!rendered || !state.lastRenderedBlobUrl) throw new Error(`ส่งออกคลิปไม่สำเร็จ: ${state.lastExportError || state.topic}`);
+        const safeName = state.topic.replace(/[^a-zA-Z0-9ก-๙-_]+/g, '_').slice(0, 50) || `clip_${index + 1}`;
+        const filename = `${safeName}_clip${index + 1}_${state.selectedResolutionId.replace(':', 'x')}.mp4`;
+        let savedFolderName = '';
+        if (batchOutputDirectoryHandle) {
+          const permission = await batchOutputDirectoryHandle.queryPermission({ mode: 'readwrite' });
+          if (permission !== 'granted' && await batchOutputDirectoryHandle.requestPermission({ mode: 'readwrite' }) !== 'granted') {
+            throw new Error('ไม่ได้รับอนุญาตให้เขียนไฟล์ลงโฟลเดอร์ที่เลือก');
+          }
+          const fileHandle = await batchOutputDirectoryHandle.getFileHandle(filename, { create: true });
+          const writable = await fileHandle.createWritable();
+          await writable.write(state.lastRenderedBlob);
+          await writable.close();
+          savedFolderName = batchOutputDirectoryHandle.name;
+        }
+        outputs.push({ title: state.topic, url: state.lastRenderedBlobUrl, filename, savedFolderName });
+        setBatchDashboardStage(index, 'done', `เทมเพลต ${styleBag[index].name} · ทรานซิชัน ${transitionBag[index]} · เสียง ${voice}`);
+        if (outputLinks) {
+          const link = document.createElement('a');
+          link.href = state.lastRenderedBlobUrl;
+          link.download = outputs[outputs.length - 1].filename;
+          link.className = 'inline-flex mr-2 mb-1 rounded-lg bg-white border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700';
+          link.classList.add('batch-clip-download-link');
+          link.textContent = savedFolderName ? `บันทึกแล้ว · คลิป ${index + 1}: ${state.topic}` : `ดาวน์โหลด MP4 คลิป ${index + 1}: ${state.topic}`;
+          outputLinks.appendChild(link);
+          const downloadAllButton = document.getElementById('btnDownloadAllBatchClips');
+          if (downloadAllButton) downloadAllButton.classList.remove('hidden');
+        }
+      }
+      if (progress) progress.firstElementChild.textContent = `สร้างเสร็จ ${outputs.length} คลิป ดาวน์โหลดแยกได้จากปุ่มด้านล่าง`;
+      state.batchRun = null;
+      renderBatchDashboard();
+      window.showToast?.(`สร้างวิดีโอเสร็จ ${outputs.length} คลิปแล้ว`);
+      return outputs;
+    } catch (error) {
+      console.error('Batch video creation failed:', error);
+      if (progress) progress.firstElementChild.textContent = `หยุดที่คลิป ${outputs.length + 1}: ${error.message}`;
+      if (state.batchRun) setBatchDashboardStage(state.batchRun.index, 'failed', error.message);
+      state.batchRun = null;
+      renderBatchDashboard();
+      window.showToast?.(`สร้างชุดวิดีโอไม่สำเร็จ: ${error.message}`);
+      return outputs;
+    } finally {
+      if (button) { button.disabled = false; button.textContent = 'สร้างและ Export MP4 ที่เลือก'; }
+    }
+  }
+
+  async function sendRenderedVideoToFacebookPost(toScheduleQueue = false) {
+    const topicEl = document.getElementById('vdoTopicInput');
+    const contentEl = document.getElementById('vdoArticleContentInput');
+    const topic = (topicEl ? topicEl.value.trim() : state.topic) || 'AI Video Post';
+    const caption =
+      (contentEl && contentEl.value.trim()) ||
+      state.subtitlesText ||
+      topic;
+
+    // Ensure final video is rendered before sending to post
+    if (!state.lastRenderedDataUrl) {
+      if (typeof window.showToast === 'function') {
+        window.showToast(' Rendering final video first before sending to post...', '');
+      }
+      const rendered = await exportCurrentVideo(false);
+      if (!rendered) return;
+    }
+
+    const btnNow = document.getElementById('btnVdoSendToPostNow');
+    const btnSched = document.getElementById('btnVdoSendToScheduleQueue');
+    const statusBadge = document.getElementById('vdoPostStatusBadge');
+    const activeBtn = toScheduleQueue ? btnSched : btnNow;
+    const origHtml = activeBtn ? activeBtn.innerHTML : '';
+
+    if (activeBtn) {
+      activeBtn.disabled = true;
+      activeBtn.innerHTML = `<span class="animate-spin inline-block"></span> ${
+        toScheduleQueue ? 'Scheduling...' : 'Publishing to FB...'
+      }`;
+    }
+
+    try {
+      let scheduledTime = null;
+      if (toScheduleQueue) {
+        if (typeof window.getNextAvailableSlotTime === 'function') {
+          scheduledTime = await window.getNextAvailableSlotTime();
+        } else {
+          const d = new Date(Date.now() + 3600 * 1000);
+          scheduledTime = d.toISOString().slice(0, 16);
+        }
+      }
+
+      const res = await fetch('/api/video/post', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          topic,
+          caption,
+          video_data_url: state.lastRenderedDataUrl,
+          scheduled_time: scheduledTime,
+          dry_run: false,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || 'Failed to send video post');
+      }
+
+      if (toScheduleQueue) {
+        if (statusBadge) statusBadge.innerText = ` Scheduled (${scheduledTime})`;
+        if (typeof window.showToast === 'function') {
+          window.showToast(` Added Final Video + Article to Schedule Queue (${scheduledTime})!`, '');
+        }
+        if (typeof window.loadSchedules === 'function') {
+          window.loadSchedules();
+        }
+      } else {
+        if (statusBadge) statusBadge.innerText = ` Published (ID: ${data.post_id})`;
+        if (typeof window.showToast === 'function') {
+          window.showToast(` Published Video + Article to Facebook Page! (ID: ${data.post_id})`, '');
+        }
+
+/* --- Lines 6757 to 6846 --- */
+        activeBtn.disabled = false;
+        activeBtn.innerHTML = origHtml;
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 14. UI RENDERERS FOR CREATE VIDEO PAGE
+  // ---------------------------------------------------------------------------
+  function renderResolutionCards() {
+    const containers = [document.getElementById('vdoResolutionGrid'), document.getElementById('vdoBatchResolutionGrid')].filter(Boolean);
+    if (!containers.length) return;
+
+    const cardsHtml = RESOLUTION_PRESETS.map((res) => {
+      const active = state.selectedResolutionId === res.id;
+      return `
+        <button type="button" onclick="window.CodeVDOStudio.selectResolution('${res.id}')"
+          class="text-left p-3 rounded-xl border transition-all flex items-start gap-2.5 ${
+            active
+              ? 'bg-blue-600/15 border-blue-500 ring-2 ring-blue-500/30 text-slate-900 shadow-xs'
+              : 'bg-slate-50 border-slate-200 hover:border-blue-300 text-slate-700'
+          }">
+          <span class="text-xl leading-none mt-0.5">${res.icon}</span>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold text-xs ${active ? 'text-blue-700' : 'text-slate-800'}">${res.label}</span>
+              ${active ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-600 text-white">Selected</span>' : ''}
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">${res.sublabel}</p>
+          </div>
+        </button>
+      `;
+    }).join('');
+    containers.forEach((container) => { container.innerHTML = cardsHtml; });
+  }
+
+  function renderTemplateCards() {
+    const container = document.getElementById('vdoTemplateGrid');
+    if (!container) return;
+
+    const isRandom = state.templateMode === 'random';
+    const currentResolved =
+      CONTENT_STYLE_PRESETS.find((p) => p.id === state.resolvedStyleId) ||
+      CONTENT_STYLE_PRESETS[0];
+
+    const transitionButtons = MEDIA_TRANSITION_PRESETS.map((tr) => {
+      const active = (state.transitionMode || 'random-dynamic') === tr.id;
+      return `
+        <button type="button" onclick="window.CodeVDOStudio.selectTransitionMode('${tr.id}')"
+          class="px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-all flex items-center gap-1 ${
+            active
+              ? 'bg-fuchsia-600 text-white border-fuchsia-600 shadow-xs ring-2 ring-fuchsia-400/30'
+              : 'bg-white text-slate-700 border-slate-200 hover:border-fuchsia-300 hover:bg-fuchsia-50/40'
+          }">
+          <span>${tr.name}</span>
+        </button>
+      `;
+    }).join('');
+
+    const transitionBar = `
+      <div class="p-3 rounded-xl bg-gradient-to-r from-fuchsia-50/80 via-indigo-50/60 to-cyan-50/80 border border-fuchsia-200/80 mb-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
+          <div class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+            <span> ลูกเล่นตอนเปลี่ยนรูปหรือวิดีโอ (Scene Transition Effects — คลิกเพื่อดูตัวอย่างทันที)</span>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-fuchsia-100 text-fuchsia-800">สมูท 100% ไม่กระพริบดำ</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${transitionButtons}
+        </div>
+      </div>
+    `;
+
+    const randomCard = `
+      <div onclick="window.CodeVDOStudio.selectTemplateMode('random')"
+        class="cursor-pointer p-3 rounded-xl border transition-all ${
+          isRandom
+            ? 'bg-gradient-to-r from-amber-50 to-orange-50 border-amber-400 ring-2 ring-amber-400/30 shadow-xs'
+            : 'bg-slate-50 border-slate-200 hover:border-amber-300'
+        }">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5">
+            <span class="text-base"></span>
+            <span class="font-bold text-xs text-slate-900">โหมดสุ่มเทมเพลตอัตโนมัติ (Random Presentation Template จาก 18 สไตล์)</span>
+          </div>
+          <button type="button" onclick="event.stopPropagation(); window.CodeVDOStudio.pickRandomStylePreset(true);"
+            class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-[11px] shadow-2xs transition">
+             สุ่มเทมเพลตใหม่
+          </button>
+        </div>
+
+/* --- Lines 7192 to 7270 --- */
+    createFullAiVideoFromCurrentArticle,
+    rebuildVideoSpec,
+    handleUploadMediaFiles,
+    fetchCopyrightFreeMediaForArticle,
+    saveStockApiKeysToLocal,
+    saveStockApiKeysToServer,
+    removeVideoAsset,
+    exportCurrentVideo,
+    downloadLastRenderedVideo,
+    runAutomatedPipelineSteps4To8,
+    createBatchVideos,
+    chooseBatchOutputDirectory,
+    sendRenderedVideoToFacebookPost,
+    togglePlay() {
+      state.isPlaying = !state.isPlaying;
+      renderCurrentFrame();
+    },
+    restart() {
+      state.currentTime = 0;
+      state.isPlaying = true;
+      renderCurrentFrame();
+    },
+    seekTo(sec) {
+      state.currentTime = Math.max(0, Number(sec) || 0);
+      renderCurrentFrame();
+    },
+    setVoiceName(v) {
+      state.voiceName = v;
+      saveStudioSettings();
+    },
+    setVoiceTone(tone) {
+      state.voiceTone = tone;
+      saveStudioSettings();
+    },
+    setVoiceSpeed(speed) {
+      state.voiceSpeed = speed;
+      saveStudioSettings();
+    },
+    setEnableAiVoice(checked) {
+      state.enableAiVoice = Boolean(checked);
+      saveStudioSettings();
+    },
+    setNarrationMode(mode) {
+      state.narrationMode = mode;
+      saveStudioSettings();
+      if (state.spec) {
+        rebuildVideoSpec();
+      }
+    },
+    setLanguage(lang) {
+      state.language = lang === 'en' ? 'en' : 'th';
+      saveStudioSettings();
+    },
+    setSceneCount(n) {
+      state.sceneCount = Math.max(3, Math.min(25, parseInt(n, 10) || 5));
+      saveStudioSettings();
+    },
+    setExportScale(s) {
+      const scale = Number(s) || 0.75;
+      state.exportScale = scale;
+      const s1 = document.getElementById('vdoExportScaleSelect');
+      const s7 = document.getElementById('vdoExportScaleSelectStep7');
+      if (s1 && s1.value !== String(scale)) s1.value = String(scale);
+      if (s7 && s7.value !== String(scale)) s7.value = String(scale);
+      saveStudioSettings();
+      if (typeof window.showToast === 'function') {
+        const label = scale >= 1.0 ? '1080p Full HD' : scale >= 0.75 ? '720p HD' : scale >= 0.5 ? '540p SD' : '360p Draft';
+        window.showToast(`ตั้งค่าความชัด Export: ${label}`, '');
+      }
+    },
+    setSlideIntervalMode,
+    setCustomSlideInterval,
+    updateSlideIntervalUI,
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(initVideoStudio, 150);
+  });
+})();

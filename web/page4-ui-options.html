@@ -1,0 +1,257 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ตัวเลือก UI หน้า 4 · Make VSO</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Kanit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/styles.css?v=20261109uifix"><style>
+body{background:#f3f5f8}.mock-top{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid #e3e8ef;padding:10px clamp(14px,3vw,42px);display:flex;align-items:center;justify-content:space-between;gap:12px}.mock-top strong{font-size:11px;color:#26334a}.mock-top small{color:#788497;font-size:9px}.mock-content{max-width:1600px;margin:auto;padding:18px clamp(12px,2vw,30px) 35px}.mock-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:12px}.mock-intro h2{font:700 23px 'Kanit',sans-serif;color:#202b40;margin:3px 0}.mock-intro p{margin:0;color:#788497;font-size:10px}.mock-kicker{color:#ed7955;font-size:8px;font-weight:800;letter-spacing:.14em}.mock-options{display:flex;gap:6px;flex-wrap:wrap}.mock-option{min-width:132px;border:1px solid #dbe2ec;border-radius:9px;background:#fff;padding:8px 10px;text-align:left;color:#526176;cursor:pointer}.mock-option b{display:block;font-size:9px}.mock-option small{display:block;margin-top:3px;font-size:8px;color:#8a94a3}.mock-option.active{border-color:#6884ec;background:#f3f6ff;box-shadow:0 0 0 2px #6884ec20;color:#405fc5}.mock-note{margin:0 0 10px;padding:7px 10px;border:1px solid #f0d9aa;border-radius:8px;background:#fffaf0;color:#886625;font-size:9px}.mock-preview .view{display:block!important;max-width:none!important;margin:0!important;padding:12px!important;background:transparent!important}.mock-preview .page-heading{margin:0 0 12px!important}.mock-preview .page-heading h1{font-size:22px}.mock-preview .batch-studio-layout{grid-template-columns:minmax(0,1.12fr) minmax(330px,.88fr);gap:13px}.mock-preview .batch-left-panel{gap:11px}.mock-preview .batch-section-card,.mock-preview .batch-dashboard-sticky-card{padding:13px}.mock-preview .batch-right-panel{position:sticky;top:76px}.mock-preview .batch-library-scroll-box{max-height:185px}
+.design-1 .batch-studio-layout{grid-template-columns:minmax(0,1.12fr) minmax(330px,.88fr)}
+.design-2 .batch-studio-layout{grid-template-columns:minmax(0,1fr)}.design-2 .batch-left-panel{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.design-2 .batch-left-panel>.batch-section-card:first-child,.design-2 .batch-left-panel>.batch-section-card:nth-child(3),.design-2 .batch-left-panel>.batch-section-card:last-child{grid-column:1/-1}.design-2 .batch-right-panel{position:relative;top:auto}.design-2 .batch-dashboard-sticky-card{max-height:none}.design-2 .batch-dashboard-scroll-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.design-3 .batch-studio-layout{grid-template-columns:minmax(285px,.72fr) minmax(0,1.28fr)}.design-3 .batch-left-panel{gap:8px}.design-3 .batch-section-card{padding:11px;border-radius:10px}.design-3 .batch-section-header{margin-bottom:8px}.design-3 .batch-section-title{font-size:13px}.design-3 .batch-controls-grid{gap:8px}.design-3 .batch-right-panel{position:sticky;top:76px}.design-3 .batch-dashboard-sticky-card{max-height:calc(100vh - 100px)}
+.design-4 .batch-studio-layout{grid-template-columns:minmax(0,1fr)}.design-4 .batch-right-panel{position:relative;top:auto;order:-1}.design-4 .batch-dashboard-sticky-card{max-height:none}.design-4 .batch-left-panel{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.design-4 .batch-left-panel>.batch-section-card:first-child{grid-column:span 2}.design-4 .batch-left-panel>.batch-section-card:nth-child(2){grid-column:span 1}.design-4 .batch-left-panel>.batch-section-card:nth-child(3){grid-column:span 2}.design-4 .batch-left-panel>.batch-section-card:nth-child(4){grid-column:span 1}.design-4 .batch-controls-grid{gap:8px}.design-4 .batch-section-card{padding:11px}.design-4 .batch-dashboard-header{align-items:center}
+@media(max-width:1100px){.mock-intro{align-items:flex-start;flex-direction:column}.mock-option{flex:1}.design-2 .batch-left-panel{grid-template-columns:1fr 1fr}.design-4 .batch-left-panel{grid-template-columns:1fr 1fr}.design-4 .batch-left-panel>.batch-section-card{grid-column:auto!important}}
+@media(max-width:820px){.mock-preview .batch-studio-layout,.design-1 .batch-studio-layout,.design-3 .batch-studio-layout{grid-template-columns:1fr}.mock-preview .batch-right-panel,.design-3 .batch-right-panel{position:relative;top:auto}.mock-preview .batch-dashboard-sticky-card{max-height:none}.design-2 .batch-left-panel,.design-4 .batch-left-panel{grid-template-columns:1fr}.design-2 .batch-left-panel>.batch-section-card,.design-4 .batch-left-panel>.batch-section-card{grid-column:auto!important}.mock-top small{display:none}}
+@media(max-width:560px){.mock-content{padding:12px 7px 24px}.mock-preview .view{padding:8px!important}.mock-option{min-width:calc(50% - 4px);flex:auto}.mock-intro h2{font-size:20px}.mock-preview .batch-controls-grid,.mock-preview .batch-res-grid,.mock-preview .batch-voice-grid{grid-template-columns:1fr}.mock-preview .batch-section-card,.mock-preview .batch-dashboard-sticky-card{padding:10px}}
+</style></head><body><header class="mock-top"><strong>Make VSO　/　หน้า 4 · สร้างทีละหลายคลิป</strong><small>หน้า 1 แบบ 1 · หน้า 2 แบบ 1 · หน้า 3 แบบ 1 (Template เห็น 3 แถว) · ยังไม่เริ่มเปลี่ยนหน้าจริง</small></header><main class="mock-content"><div class="mock-intro"><div><div class="mock-kicker">PAGE 4 · UI CONCEPTS</div><h2>เลือกรูปแบบหน้าสร้างหลายคลิป</h2><p>ทุกแบบคงส่วนเลือกบท สัดส่วน ฟุตเทจ เสียง ฟอนต์ คุณภาพ Export และสถานะงานไว้ครบ</p></div><div class="mock-options"><button class="mock-option active" data-design="design-1"><b>แบบ 1 · Studio Split</b><small>ตั้งค่าซ้าย สถานะขวา</small></button><button class="mock-option" data-design="design-2"><b>แบบ 2 · Wide Board</b><small>พื้นที่ตั้งค่ากว้าง ผลลัพธ์ด้านล่าง</small></button><button class="mock-option" data-design="design-3"><b>แบบ 3 · Compact Control</b><small>ตั้งค่ากะทัดรัด สถานะเด่น</small></button><button class="mock-option" data-design="design-4"><b>แบบ 4 · Queue First</b><small>สถานะงานด้านบน ตั้งค่าด้านล่าง</small></button></div></div><div class="mock-note">หน้าใช้งานจริงนำแบบ 1 ไปใช้แล้ว หน้านี้เป็นภาพเทียบตัวเลือก ปุ่มในพรีวิวไม่เริ่มสร้างไฟล์จริง</div><div id="preview" class="mock-preview design-1"><section class="view" id="view-batch">
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow"><span class="spark">✦</span> เมนูที่ 4 · BATCH VIDEO & AD FACTORY</div>
+      <h1>4. สร้างทีละ <em>หลายคลิป</em> <span class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-700 border border-amber-300 ml-2">มัดรวมฟุตขายหลายเวอร์ชัน</span></h1>
+      <p>เลือกเนื้อหาจากคลังหรือฟุตสินค้า ระบบจะสุ่มเทมเพลต ทรานซิชัน และเสียงพากย์ AI สร้างคลิปขายหลายแบบอัตโนมัติ (เวอร์ชัน 1, 2, 3...) ไม่ซ้ำกันในชุดเดียว</p>
+    </div>
+  </div>
+
+  <div class="batch-studio-layout">
+    <!-- LEFT COLUMN: SETTINGS & CONTROLS -->
+    <div class="batch-left-panel">
+      <!-- 1. เลือกเนื้อหาจากคลัง -->
+      <div class="batch-section-card">
+        <div class="batch-section-header">
+          <div>
+            <span class="section-kicker">01 — เนื้อหาต้นฉบับ</span>
+            <h3 class="batch-section-title">เลือกเนื้อหาจากคลัง</h3>
+          </div>
+          <div class="batch-header-actions">
+            <button type="button" class="outline-button btn-sm" id="btn-batch-load-library">โหลดคลังเนื้อหา</button>
+            <button type="button" class="outline-button btn-sm" id="btn-batch-select-all">เลือกทั้งหมด</button>
+            <button type="button" class="outline-button btn-sm" id="btn-batch-clear-select">ล้างที่เลือก</button>
+          </div>
+        </div>
+
+        <div id="batch-clip-library-list" class="batch-library-scroll-box">
+          <p class="batch-empty-hint">กด “โหลดคลังเนื้อหา” เพื่อเลือกร่างหรือรายการที่บันทึกไว้</p>
+        </div>
+        <div class="batch-selection-counter">
+          <span id="batch-selected-count-label">เลือกแล้ว 0 รายการ (สูงสุด 8 คลิปต่อชุด)</span>
+        </div>
+      </div>
+
+      <!-- 2. Select Resolution First - เลือกสัดส่วนวิดีโอ -->
+      <div class="batch-section-card">
+        <div class="batch-section-header">
+          <div>
+            <span class="section-kicker">02 — สัดส่วนภาพ</span>
+            <h3 class="batch-section-title">Select Resolution First · เลือกสัดส่วนวิดีโอ</h3>
+          </div>
+        </div>
+        <div id="batch-resolution-grid" class="batch-res-grid">
+          <div class="batch-res-card selected" data-aspect="9:16" data-width="1080" data-height="1920">
+            <div class="res-card-top">
+              <b>9:16 Vertical (TikTok / Reels)</b>
+              <span class="res-badge">Selected</span>
+            </div>
+            <small>1080 × 1920 px (Full HD Vertical)</small>
+          </div>
+          <div class="batch-res-card" data-aspect="16:9" data-width="1920" data-height="1080">
+            <div class="res-card-top">
+              <b>16:9 Widescreen (YouTube / FB)</b>
+              <span class="res-badge">Select</span>
+            </div>
+            <small>1920 × 1080 px (Full HD Landscape)</small>
+          </div>
+          <div class="batch-res-card" data-aspect="1:1" data-width="1080" data-height="1080">
+            <div class="res-card-top">
+              <b>1:1 Square (Facebook / IG Feed)</b>
+              <span class="res-badge">Select</span>
+            </div>
+            <small>1080 × 1080 px (Square Feed)</small>
+          </div>
+          <div class="batch-res-card" data-aspect="4:5" data-width="1080" data-height="1350">
+            <div class="res-card-top">
+              <b>4:5 Portrait (FB Mobile Feed)</b>
+              <span class="res-badge">Select</span>
+            </div>
+            <small>1080 × 1350 px (Mobile Portrait)</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Form Settings Grid -->
+      <div class="batch-section-card">
+        <div class="batch-section-header">
+          <div>
+            <span class="section-kicker">03 — ปรับแต่งเสียง & สคริปต์ & มีเดีย</span>
+            <h3 class="batch-section-title">ตั้งค่าการพากย์และองค์ประกอบวิดีโอ</h3>
+          </div>
+        </div>
+        <div class="batch-controls-grid">
+          <label class="batch-field">
+            <span>สไตล์น้ำเสียง</span>
+            <select id="batch-voice-tone" class="batch-select">
+              <option value="fast_crisp" selected>เล่าให้ความรู้ กระชับ</option>
+              <option value="storyteller">เล่าเรื่อง ชวนติดตาม</option>
+              <option value="articulate">ผู้เชี่ยวชาญ น่าเชื่อถือ</option>
+              <option value="calm">สุขุม สารคดี</option>
+              <option value="friendly">สดใส เป็นกันเอง</option>
+              <option value="comedy">ตลก เฮฮา</option>
+              <option value="horror">สยองขวัญ</option>
+            </select>
+          </label>
+          <label class="batch-field">
+            <span>อารมณ์เสียง</span>
+            <select id="batch-emotion" class="batch-select">
+              <option value="natural" selected>ธรรมชาติ</option>
+              <option value="warm">อบอุ่น</option>
+              <option value="energetic">กระตือรือร้น</option>
+              <option value="serious">จริงจัง</option>
+              <option value="playful">สนุกสนาน</option>
+            </select>
+          </label>
+          <label class="batch-field">
+            <span>สปีดความเร็ว (Voice Speed)</span>
+            <select id="batch-voice-speed" class="batch-select">
+              <option value="1.0x">1.0x ปกติ</option>
+              <option value="1.15x" selected>1.15x กระชับ</option>
+              <option value="1.25x">1.25x เร็ว</option>
+              <option value="1.35x">1.35x เร็วมาก</option>
+            </select>
+          </label>
+          <label class="batch-field">
+            <span>โหมดการพากย์ (Narration)</span>
+            <select id="batch-narration-mode" class="batch-select">
+              <option value="continuous" selected>พูดยาวต่อเนื่อง</option>
+              <option value="scenes">แยกพากย์ทีละฉาก</option>
+            </select>
+          </label>
+          <label class="batch-field">
+            <span>ความยาวบทพูด</span>
+            <div class="batch-duration-row">
+              <input type="number" id="batch-duration-val" class="batch-input" min="5" max="3600" value="20" placeholder="ระบุเวลา">
+              <select id="batch-duration-unit" class="batch-select batch-unit-select">
+                <option value="1" selected>วินาที</option>
+                <option value="60">นาที</option>
+                <option value="3600">ชั่วโมง</option>
+              </select>
+            </div>
+          </label>
+          <label class="batch-field">
+            <span>ฟอนต์ตัวหนังสือ</span>
+            <select id="batch-font" class="batch-select">
+              <option value="Kanit" selected>Kanit</option>
+              <option value="Prompt">Prompt</option>
+              <option value="Sarabun">Sarabun</option>
+              <option value="Mitr">Mitr</option>
+              <option value="Chakra Petch">Chakra Petch</option>
+              <option value="Pridi">Pridi</option>
+              <option value="Krub">Krub</option>
+              <option value="Mali">Mali</option>
+              <option value="Charm">Charm</option>
+              <option value="Bai Jamjuree">Bai Jamjuree</option>
+            </select>
+          </label>
+          <label class="batch-field">
+            <span>Script / Voice Language</span>
+            <select id="batch-language" class="batch-select">
+              <option value="th" selected>ภาษาไทย (TH)</option>
+              <option value="en">English (EN)</option>
+            </select>
+          </label>
+          <label class="batch-field">
+            <span>จำนวนภาพ</span>
+            <input type="number" id="batch-image-count" class="batch-input" min="1" max="50" value="10">
+          </label>
+          <label class="batch-field">
+            <span>จำนวนวิดีโอ</span>
+            <input type="number" id="batch-video-count" class="batch-input" min="0" max="50" value="10">
+          </label>
+          <label class="batch-field">
+            <span>ความชัดตอน Export</span>
+            <select id="batch-quality" class="batch-select">
+              <option value="720p" selected>720p HD (แนะนำ เร็วและชัด)</option>
+              <option value="1080p">1080p Full HD</option>
+              <option value="540p">540p SD</option>
+              <option value="360p">360p Draft</option>
+            </select>
+          </label>
+          <div class="batch-field batch-col-span-2">
+            <span>ฟุตวิดีโอ/รูปสินค้าของคุณ (มัดรวมเป็นคลิปขายหลายเวอร์ชัน)</span>
+            <div class="batch-custom-media-box">
+              <input type="file" id="batch-custom-media-files" multiple accept="video/*,image/*" style="display:none">
+              <button type="button" class="outline-button btn-sm" id="btn-batch-custom-media">
+                📁 เลือกไฟล์ฟุตสินค้า (วิดีโอ/รูป หลายไฟล์)
+              </button>
+              <button type="button" class="outline-button btn-sm hidden" id="btn-batch-clear-media" style="color:#ef4444; border-color:#fca5a5;">
+                ล้างไฟล์
+              </button>
+              <span id="batch-custom-media-label" class="batch-media-count-label">ยังไม่ได้เลือกไฟล์ · หากไม่เลือกจะดึงภาพ/วิดีโอสต็อกอัตโนมัติ</span>
+            </div>
+            <div id="batch-custom-media-previews" class="batch-custom-media-previews hidden"></div>
+          </div>
+          <div class="batch-field batch-col-span-2">
+            <span>แหล่งสื่อสต็อก (ค้นหาอัตโนมัติหากไม่มีฟุตสินค้า)</span>
+            <div class="batch-checkboxes-row">
+              <label><input type="checkbox" id="batch-src-pexels" checked> Pexels</label>
+              <label><input type="checkbox" id="batch-src-pixabay" checked> Pixabay</label>
+              <label><input type="checkbox" id="batch-src-youtube" checked> YouTube CC</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. เลือกเสียงพากย์ (สุ่มเสียงที่เลือกให้แต่ละคลิป) -->
+      <div class="batch-section-card">
+        <div class="batch-section-header">
+          <div>
+            <span class="section-kicker">04 — รายการเสียงพากย์</span>
+            <h3 class="batch-section-title">เลือกเสียงพากย์ (ระบบสุ่มเสียงที่เลือกให้แต่ละคลิป)</h3>
+          </div>
+        </div>
+        <div id="batch-voice-choices" class="batch-voice-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- 5. โฟลเดอร์ปลายทาง & ปุ่มสร้าง -->
+      <div class="batch-section-card">
+        <div class="batch-destination-row">
+          <button type="button" class="outline-button btn-sm" id="btn-batch-choose-folder">เลือกโฟลเดอร์ปลายทาง</button>
+          <span id="batch-folder-label" class="batch-folder-label">ยังไม่ได้เลือกโฟลเดอร์ · จะใช้การดาวน์โหลดของเบราว์เซอร์</span>
+        </div>
+        <button type="button" class="primary-button btn-batch-create-all" id="btn-start-batch-creation">
+          สร้างและ Export MP4 ที่เลือก
+        </button>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: BATCH DASHBOARD -->
+    <div class="batch-right-panel">
+      <div id="batch-video-dashboard" class="batch-dashboard-sticky-card">
+        <div class="batch-dashboard-header">
+          <div>
+            <h3 class="batch-dashboard-title">สถานะการสร้างวิดีโอชุด</h3>
+            <p class="batch-dashboard-subtitle">ติดตามขั้นตอนของแต่ละคลิปแบบเรียลไทม์</p>
+          </div>
+          <div class="batch-dashboard-actions"><span id="batch-dashboard-summary" class="batch-summary-badge">รอเริ่มงาน</span><button type="button" id="btn-cancel-batch-render" class="render-cancel-button hidden">ยกเลิกการสร้าง</button></div>
+        </div>
+
+        <div id="batch-dashboard-rows" class="batch-dashboard-scroll-rows">
+          <div class="batch-dashboard-empty">เลือกคลิปแล้วกดสร้าง ระบบจะแสดงสถานะที่นี่</div>
+        </div>
+
+        <button type="button" class="primary-button btn-batch-download-all hidden" id="btn-batch-download-all">
+          ⬇️ ดาวน์โหลดคลิปที่สร้างทั้งหมด
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+</div></main><script>
+document.querySelectorAll('.mock-option').forEach(b=>b.addEventListener('click',()=>{document.querySelector('#preview').className='mock-preview '+b.dataset.design;document.querySelectorAll('.mock-option').forEach(x=>x.classList.toggle('active',x===b))}));document.querySelector('#preview').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.classList.contains('mock-option'))e.preventDefault()});
+const lib=document.querySelector('#batch-clip-library-list');if(lib)lib.innerHTML=[['วงจรชีวิตของดาวฤกษ์','มีสาระ · 148 วินาที','บทเรียนดาราศาสตร์และการก่อตัวของดาว'],['นิสัยเล็ก ๆ ที่ช่วยจัดการเงิน','อบอุ่น · 60 วินาที','แนวทางเริ่มต้นวางแผนการเงิน'],['เรื่องจริงของแสงเหนือ','สารคดี · 72 วินาที','ปรากฏการณ์แสงบนท้องฟ้า']].map((x,i)=>`<div class="batch-library-item ${i===0?'selected':''}"><input type="checkbox" class="batch-clip-checkbox" ${i===0?'checked':''}><div class="batch-item-content"><div class="batch-item-title-row"><span class="batch-item-title">${x[0]}</span><small>${x[1]}</small></div><p class="batch-item-snippet">${x[2]}</p></div></div>`).join('');
+const voices=document.querySelector('#batch-voice-choices');if(voices)voices.innerHTML=['Puck · ชาย กระฉับกระเฉง','Kore · หญิง ชัดเจน','Aoede · หญิง เล่าเรื่อง','Niwat · ไทย ธรรมชาติ'].map((x,i)=>`<label class="batch-voice-item"><input type="checkbox" class="batch-voice-check" ${i<2?'checked':''}>${x}</label>`).join('');
+</script></body></html>

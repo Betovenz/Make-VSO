@@ -1,0 +1,52 @@
+[
+  {
+    "id": "random-dynamic",
+    "name": " สุ่มเปลี่ยนเรื่อยๆ ทุกสไลด์ (True Random Each Slide)",
+    "icon": ""
+  },
+  {
+    "id": "auto",
+    "name": " อัตโนมัติตามเทมเพลต (Template Signature)",
+    "icon": ""
+  },
+  {
+    "id": "whip-slide",
+    "name": " สไลด์ผลักความเร็วสูง (Whip Pan Slide)",
+    "icon": ""
+  },
+  {
+    "id": "circle-iris",
+    "name": " วงกลมขยายเปิดฉาก (Circular Iris Reveal)",
+    "icon": ""
+  },
+  {
+    "id": "diagonal-wipe",
+    "name": " ปาดแนวทแยงนีออน (Diagonal Slash Wipe)",
+    "icon": ""
+  },
+  {
+    "id": "card-flip-3d",
+    "name": " พลิกการ์ด 3 มิติ (3D Card Flip & Shine)",
+    "icon": ""
+  },
+  {
+    "id": "flash-pop",
+    "name": " แฟลชชัตเตอร์กล้อง + ซูมเด้ง (Camera Flash Pop)",
+    "icon": ""
+  },
+  {
+    "id": "shutter-slices",
+    "name": " บานเกล็ด 5 แถบสไลซ์ (5-Blade Shutter)",
+    "icon": ""
+  },
+  {
+    "id": "glitch-cut",
+    "name": " กลิตช์แยกแถบไซเบอร์ (Cyber RGB Glitch)",
+    "icon": ""
+  },
+  {
+    "id": "cross-zoom",
+    "name": " ซูมซ้อนภาพสมูท (Smooth Cross-Zoom)",
+    "icon": ""
+  }
+]

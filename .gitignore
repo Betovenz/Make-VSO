@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.py[cod]
+web/pixabay-media/
+anim_projects/
+anim_exports/
+anim_library/
+dist/
