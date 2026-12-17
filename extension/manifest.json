@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Make VSO Gemini Connector",
+  "version": "1.1.1",
+  "description": "ให้ Make VSO (127.0.0.1) ใช้ Gemini ผ่านแท็บ gemini.google.com ที่ล็อกอินอยู่ แทน API key",
+  "action": {
+    "default_title": "Make VSO Gemini Connector",
+    "default_popup": "src/popup.html"
+  },
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "permissions": ["alarms", "scripting", "tabs"],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "https://gemini.google.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["src/gemini.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

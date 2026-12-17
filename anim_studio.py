@@ -9,12 +9,21 @@ Vector stick-figure animation pipeline:
 Projects and generated background images are stored under APP_DIR/anim_projects.
 """
 import base64, json, re, time, uuid
-from anim_examples import KING_SVG, PIRATE_SVG, FORGE_BG_SVG, FLAT_SVG, DOODLE_SVG, CAT_SVG, LADY_SVG, QUAD_SVG
+import gemini_bridge
+from anim_examples import KING_SVG, PIRATE_SVG, LADY_SVG, CHIBI_SVG, CHIBI_GIRL_SVG, PAPER_SVG, FORGE_BG_SVG
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
+import openrouter_api
 
-TEXT_MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite']
+_OPENROUTER_CFG = {'key': '', 'model': 'openrouter/free', 'provider': 'auto'}
+
+def sync_openrouter(key='', model='openrouter/free', provider='auto'):
+    _OPENROUTER_CFG['key'] = (key or '').strip()
+    _OPENROUTER_CFG['model'] = (model or 'openrouter/free').strip()
+    _OPENROUTER_CFG['provider'] = (provider or 'auto').strip()
+
+TEXT_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite']  # gemini-2.5-flash is retired (HTTP 404)
 MODEL_STATUS = {}  # model -> {'state': 'ok'|'quota'|'error', 'at': epoch, 'msg': str}
 
 
@@ -60,7 +69,8 @@ ITEMS = ['spear', 'sword', 'sword_broken', 'shield', 'bow_arrow', 'net', 'rope',
          'book', 'scroll', 'letter', 'map', 'coin', 'coin_bag', 'treasure_chest', 'key', 'crown', 'gift',
          'flower', 'heart', 'phone', 'laptop', 'money', 'bucket', 'rock_small', 'stick', 'egg', 'cannonball']
 SETPIECES = ['anvil', 'furnace', 'throne', 'table', 'chair', 'desk', 'bed', 'cauldron', 'barrel', 'crate', 'chest',
-             'bookshelf', 'door', 'campfire', 'tree', 'rock', 'cannon', 'market_stall', 'well', 'weapon_rack', 'cart', 'statue']
+             'bookshelf', 'door', 'campfire', 'tree', 'rock', 'cannon', 'market_stall', 'well', 'weapon_rack', 'cart', 'statue',
+             'hole', 'mushroom']
 STORY_TEMPLATES = {
     'if_you_were': ('ถ้าคุณเกิดเป็น…', 'ฉาก 1 ฮุก "ถ้าคุณเกิดเป็น [อาชีพ/คน] ใน [ยุค/สถานที่]" → 3-5 ฉาก ชีวิตประจำวันที่ยากลำบากหรือแปลก พร้อมข้อเท็จจริงที่คนไม่รู้ '
                     '→ 1 ฉากเหตุการณ์ใหญ่ที่เปลี่ยนชีวิต → ฉากสุดท้ายถามคนดู "คุณคิดว่าจะรอดไหม?"'),
@@ -72,7 +82,22 @@ STORY_TEMPLATES = {
 }
 BEAT_VERBS = ['enter', 'exit', 'walk_to', 'run_to', 'work_at', 'hold', 'pick_up', 'drop', 'give', 'throw', 'eat',
               'talk', 'point', 'wave', 'nod', 'shake_head', 'think', 'surprised', 'celebrate', 'dance', 'sad', 'angry',
-              'laugh', 'bow', 'jump', 'sit', 'idle']
+              'laugh', 'bow', 'jump', 'sit', 'idle', 'sit_on', 'appear', 'vanish', 'fall_into', 'drop_in', 'float', 'land']
+# code-drawn scene effects (web/anim-studio.js FX); anchors: character id (+ .hand/.handL/.head), item id, spot id, "sky"
+FX_TYPES = ['sparks', 'lightning', 'flash', 'glow', 'current', 'attract', 'smoke', 'shake', 'storm', 'wind', 'rain', 'flood', 'speedlines']
+FX_HELP = """- sparks at=จุด/ของ/ตัวละคร: ประกายไฟฟ้าแตกเปรี๊ยะ (ไฟฟ้าสถิต ช็อต ลัดวงจร)
+- lightning at=เป้าที่ฟ้าผ่าลง (ของ ตัวละคร จุด): สายฟ้าฟาดจากฟ้า + จอสว่างวาบ
+- flash: จอสว่างวาบทั้งจอ (ระเบิดแสง ความคิดแวบ)
+- glow at=ของ/จุด/ตัวละคร: เรืองแสงเป็นจังหวะ (ของวิเศษ ของมีพลัง หลอดไฟติด)
+- current at=ต้นทาง to=ปลายทาง: ลำแสง/กระแสไฟวิ่งเป็นจุดๆ ตามเส้น (ไฟฟ้าวิ่งตามเชือก/สาย พลังส่งต่อ)
+- attract at=ต้นทาง to=ปลายทาง: เศษชิ้นเล็กๆ ลอยจากต้นทางไปติดที่ปลายทาง (แม่เหล็กดูดตะปู อำพันดูดกระดาษ)
+- smoke at=จุด/ของ: ควันลอยขึ้น (ของไหม้ เครื่องจักร หม้อต้ม)
+- shake: จอสั่น (แรงกระแทก ระเบิด ฟ้าผ่าใกล้ๆ)
+- storm: พายุทั้งจอ ฟ้ามืด ลมกรรโชก ใบไม้/กระดาษ/ไพ่ปลิวว่อน ฝนตก (พายุ ลมหมุน) — ไม่ต้องใส่ at, dur ไม่ใส่ = ทั้งฉาก
+- wind: ลมพัดแรง เส้นลมและใบไม้ปลิว (ลมพัด ลมแรง) — ไม่ต้องใส่ at
+- rain: ฝนตกทั้งจอ
+- flood: น้ำขึ้นท่วมพื้น มีคลื่น (ทะเลน้ำตา น้ำท่วม กระแสน้ำพัด) at="drain" = น้ำที่ท่วมอยู่ค่อยๆ ลดลง
+- speedlines: เส้นวิ่งขึ้นทั้งจอ ให้รู้สึกว่ากำลังร่วงลงหลุม/อุโมงค์ลึก (ใช้คู่กับ float)"""
 EMOTES = ['exclaim', 'question', 'heart', 'idea', 'sweat', 'anger', 'zzz', 'music', 'sparkle', 'tears', 'dots', 'skull']
 
 SKELETON_SPEC = '''STYLE (match exactly — popular "stick figure in costume" YouTube animation look):
@@ -149,9 +174,31 @@ def _short_error(ex):
     return out
 
 
-def gemini_json(key, prompt, schema=None, temperature=0.8, timeout=90, thinking=None, max_tokens=None, raw=False):
+def gemini_json(key, prompt, schema=None, temperature=0.8, timeout=90, thinking=None, max_tokens=None, raw=False, task='script'):
     """Call Gemini text models with JSON output, trying fallbacks. Returns parsed JSON.
-    raw=True asks for plain text instead and returns {'text': ...} (used for SVG, where models often break JSON escaping)."""
+    raw=True asks for plain text instead and returns {'text': ...} (used for SVG, where models often break JSON escaping).
+    task ('script' | 'draw' | 'subtitle') decides, per Settings, whether the Chrome extension (Gemini web) does the job."""
+    if gemini_bridge.wants(task):
+        try:
+            return gemini_bridge.call(task, prompt, schema, raw)
+        except Exception as ex:
+            if not key:
+                raise RuntimeError(str(ex))
+            print(f'[Make VSO][anim] Gemini web notice ({task}): {ex} — using the API instead')
+    orkey = _OPENROUTER_CFG.get('key', '')
+    ormodel = _OPENROUTER_CFG.get('model', 'openrouter/free')
+    provider = _OPENROUTER_CFG.get('provider', 'auto')
+
+    if provider == 'openrouter_only' or (provider == 'openrouter_first' and orkey) or (not key and orkey):
+        try:
+            return openrouter_api.openrouter_chat(orkey, ormodel, prompt, schema=schema, temperature=temperature, timeout=timeout, raw=raw, max_tokens=max_tokens)
+        except Exception as ex:
+            if provider == 'openrouter_only' or not key:
+                raise RuntimeError(str(ex))
+            print(f'[Make VSO][anim] OpenRouter notice ({task}): {ex} — using Gemini instead')
+
+    if not key:
+        raise RuntimeError('ใส่ Gemini API key หรือ OpenRouter API key ที่ Settings หรือเปิดใช้ Extension ก่อนครับ')
     sync_key(key)
     last = None
     for model in TEXT_MODELS:
@@ -179,6 +226,12 @@ def gemini_json(key, prompt, schema=None, temperature=0.8, timeout=90, thinking=
             msg = _short_error(ex)
             _mark(model, 'quota' if ('429' in msg or 'quota' in msg.lower()) else 'error', msg)
             print(f'[Make VSO][anim] {model} notice: {msg}')
+    if orkey and provider != 'gemini_only':
+        try:
+            print(f'[Make VSO][anim] Falling back to OpenRouter ({ormodel})')
+            return openrouter_api.openrouter_chat(orkey, ormodel, prompt, schema=schema, temperature=temperature, timeout=timeout, raw=raw, max_tokens=max_tokens)
+        except Exception as ex:
+            last = ex
     raise RuntimeError('Google AI ตอบกลับไม่สำเร็จ: ' + _short_error(last))
 
 
@@ -228,6 +281,26 @@ NARRATIVE_MODES = {
 }
 
 
+def _scene_items(raw):
+    """Stock item ids pass as-is; anything else becomes a slug the story-object scan will describe and draw."""
+    out = []
+    for i in raw or []:
+        v = str(i or '').strip()
+        v = v if v in ITEMS else _slug(v, '')
+        if v and v not in out and v not in ('none', 'nothing'):
+            out.append(v)
+    return out[:3]
+
+
+def _size(v):
+    """normal body size of a character (adult = 1); None when not given or plain 1"""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return round(min(2.5, max(0.3, f)), 2) if f > 0 and abs(f - 1) > 0.04 else None
+
+
 def story(d, key):
     title = (d.get('title') or '').strip()
     outline = (d.get('outline') or '').strip()
@@ -242,7 +315,12 @@ def story(d, key):
         scene_count = max(1, min(PART_SCENES, int(d.get('scene_count') or PART_SCENES)))
     chapter_count = max(2, -(-scene_count // PART_SCENES)) if mode == 'plan' else 0
     mood = (d.get('mood') or 'สนุก ชวนติดตาม').strip()
-    art = (d.get('art_style') or 'stick figure การ์ตูน ฉากหลังภาพวาดละเอียดแบบ storybook').strip()
+    default_art = ('ภาพประกอบหนังสือนิทานเด็ก Chibi Storybook สีพาสเทลอบอุ่น น่ารักสดใส สบายตา'
+                   if d.get('char_style') == 'chibi'
+                   else 'งานตัดกระดาษซ้อนชั้น Paper Cutout Craft สีอบอุ่น มีมิติแสงเงากระดาษ สบายตา'
+                   if d.get('char_style') == 'paper'
+                   else 'stick figure การ์ตูน หัวกลมขาว ใส่ชุดตามบทบาท ฉากหลังการ์ตูนเรียบง่าย สบายตา')
+    art = (d.get('art_style') or default_art).strip()
     brief = style_brief(d.get('char_style'))
     if brief:
         art += f'\nสไตล์ตัวละคร: {brief} — description ของตัวละครทุกตัวต้องเขียนให้เข้ากับสไตล์นี้'
@@ -251,8 +329,12 @@ def story(d, key):
     source = (d.get('source_work') or '').strip()
     source_txt = (('\nเรื่องต้นฉบับที่ต้องอ้างอิง: ' + source + '\n') if source else '') + (
         '\nถ้าเรื่องนี้ (จากชื่อเรื่อง เค้าโครง หรือเรื่องต้นฉบับ) เป็นนิทาน วรรณกรรม ตำนาน การ์ตูน หรือเรื่องที่มีอยู่แล้ว '
-        '(เช่น Alice in Wonderland, หนูน้อยหมวกแดง, สังข์ทอง, ซินเดอเรลล่า) ให้ตัวละครคือตัวละครของเรื่องนั้นจริง '
-        'และ description ต้องแต่งกายให้คล้ายภาพจำของต้นฉบับมากที่สุด: สีและทรงชุด ลวดลาย ทรงผมและสีผม ผ้ากันเปื้อน หมวก โบว์ '
+        '(เช่น สโนว์ไวท์, Alice in Wonderland, หนูน้อยหมวกแดง, สังข์ทอง, ซินเดอเรลล่า):\n'
+        '1) ต้องใส่ตัวละครสำคัญและตัวละครเอกลักษณ์ของเรื่องนั้นให้ครบ ห้ามตัดบทสำคัญทิ้งเด็ดขาด '
+        '(เช่น สโนว์ไวท์ ต้องมี สโนว์ไวท์, ราชินีใจร้าย, นายพราน, เจ้าชาย และคนแคระทั้ง 7; '
+        'อลิซในแดนมหัศจรรย์ ต้องมี อลิซ, กระต่ายขาว, หนอนผีเสื้อ, แมวเชสเชียร์, Mad Hatter, March Hare, ราชินีโพแดง ฯลฯ)\n'
+        '2) ต้องมีฉากและเหตุการณ์สำคัญของต้นฉบับครบถ้วนตั้งแต่ต้นจนจบ ห้ามข้ามช่วงสำคัญของเรื่อง\n'
+        '3) description ของตัวละครต้องแต่งกายให้คล้ายภาพจำของต้นฉบับมากที่สุด: สีและทรงชุด ลวดลาย ทรงผมและสีผม ผ้ากันเปื้อน หมวก โบว์ '
         'เครื่องประดับ หรือรูปสัตว์ประจำตัว (เช่น Alice = blue knee-length dress, white pinafore apron, long blonde hair, black headband; '
         'Mad Hatter = huge green top hat with a card tucked in band, bow tie, mismatched coat) สถานที่ก็ให้ตรงกับต้นฉบับ '
         'และใส่ชื่อเรื่องต้นฉบับในฟิลด์ source_work (ถ้าเป็นเรื่องแต่งใหม่ให้เว้นว่าง)\n')
@@ -276,19 +358,22 @@ def story(d, key):
                        'เช่น ร้านตีเหล็ก: furnace x=0.15, center none x=0.45, anvil x=0.82')
     per_scene = 'ฉากละ 4-8 วินาที เสียงพากย์ไทยพูดได้ ~12 ตัวอักษรต่อวินาที คำพากย์ฉากละ 1-2 ประโยค ~50-90 ตัวอักษร'
     if mode == 'part':
-        outline_txt = '\n'.join(f'  ช่วงที่ {k + 1}: {str(c.get("summary", ""))[:300]}' for k, c in enumerate(chapters_in))
+        outline_txt = '\n'.join(f'  ช่วงที่ {k + 1}: {str(c.get("summary", ""))[:500]}' for k, c in enumerate(chapters_in))
         last = part_i == len(chapters_in) - 1
         length_txt = (f'นี่คือเรื่องยาว แบ่งเป็น {len(chapters_in)} ช่วง โครงเรื่องทั้งหมด:\n{outline_txt}\n'
                       f'งานของคุณ: เขียนเฉพาะ "ช่วงที่ {part_i + 1}" ให้ได้ {scene_count} ฉากพอดี ({per_scene}) '
                       f'เล่าต่อเนื่องจากช่วงก่อนหน้า ห้ามเล่าเหตุการณ์ของช่วงอื่น ห้ามสรุปจบเรื่อง' + ('' if not last else ' — ช่วงนี้คือช่วงสุดท้าย ให้ปิดเรื่องด้วยข้อคิดหรือหักมุม')
+                      + ('' if not part_i else ' — นี่ไม่ใช่ช่วงแรก: ห้ามขึ้นต้นด้วยคำเปิดนิทาน ("กาลครั้งหนึ่ง...") ห้ามแนะนำตัวละครที่แนะนำไปแล้วซ้ำ '
+                         'และห้ามเล่าซ้ำเหตุการณ์ที่อยู่ในคำพากย์ท้ายช่วงก่อนหน้า ให้เริ่มที่เหตุการณ์ถัดไปทันที')
                       + (f'\nคำพากย์ท้ายช่วงก่อนหน้า: "{str(d.get("prev_tail", ""))[:400]}"' if d.get('prev_tail') else ''))
         scene_field = ('- scenes: ' + ('' if part_i else 'ฉากแรกต้องเป็นฮุกแรง ') + 'narration (คำพากย์ไทย ภาษาพูด ห้ามวงเล็บ),')
     elif mode == 'plan':
         length_txt = (f'ความยาวรวม: ประมาณ {round(duration / 60)} นาที ({scene_count} ฉาก) เป็นเรื่องยาว '
                       f'ตอนนี้ยังไม่ต้องเขียนฉาก ให้วางโครงเรื่องเป็น {chapter_count} ช่วงพอดี (ช่วงละ ~{PART_SCENES} ฉาก) '
-                      'เรื่องต้องมีพัฒนาการ ปม อุปสรรคหลายระดับ จุดพลิก และไคลแมกซ์ใกล้ตอนจบ ไม่วนซ้ำ')
+                      'เรื่องต้องมีพัฒนาการ ปม อุปสรรคหลายระดับ จุดพลิก และไคลแมกซ์ใกล้ตอนจบ ไม่วนซ้ำ '
+                      'และถ้าเป็นนิทานหรือเรื่องที่มีต้นฉบับ ต้องกระจายฉากสำคัญและตัวละครสำคัญทุกตัวให้ครบทุกช่วงตามลำดับ')
         scene_field = ('- chapters: ' + str(chapter_count) + ' ช่วงพอดี เรียงตามเวลา แต่ละช่วงมี title (ไทยสั้น) และ summary '
-                       '(ไทย 2-3 ประโยคกระชับ เกิดอะไรขึ้นในช่วงนี้ ใครอยู่ที่ไหน ทำอะไร ลงท้ายอย่างไร) — ไม่ต้องมี scenes')
+                       '(ไทย 3-4 ประโยคชัดเจน ระบุชื่อตัวละครสำคัญ สถานที่ และเหตุการณ์สำคัญที่เกิดขึ้นในช่วงนี้ทั้งหมด) — ไม่ต้องมี scenes')
     else:
         length_txt = f'ความยาวรวม: ประมาณ {duration} วินาที แบ่งเป็น {scene_count} ฉากพอดี ({per_scene})'
         scene_field = '- scenes: narration (คำพากย์ไทย ภาษาพูด ฮุกแรงในฉากแรก ปิดด้วยข้อคิดหรือหักมุม ห้ามวงเล็บ),'
@@ -302,30 +387,53 @@ def story(d, key):
 {narr_txt}{source_txt}{tpl_txt}{fixed_txt}
 หัวใจสำคัญ: คนดู "ดูภาพแล้วเข้าใจเรื่อง" แม้ปิดเสียง ระบบแอนิเมชันทำได้เท่านี้:
 - ตัวละครเดินเข้า-ออกจอ เดินไปที่จุดต่างๆ ในฉาก ทำงานที่จุดนั้น (เช่น ตีเหล็กที่ทั่ง) หยิบ ถือ ยื่นให้กัน โยน กิน วางของ
+- ปีนขึ้นไปนั่งบนของ (เก้าอี้ บัลลังก์ เห็ดยักษ์ กิ่งไม้) ค่อยๆ ปรากฏตัว/หายตัว ตกลงไปในหลุม ร่วงลงมาจากข้างบน ลอยกลางอากาศ/ลอยตามน้ำ
+- ย่อตัวเล็ก/ขยายตัวใหญ่ (ขนาดจะคงอยู่ข้ามฉากจนกว่าบทจะบอกว่าเปลี่ยนอีก)
+- ตัวละครเดียวกันหลายตัวเป็นกลุ่ม (ทหาร 5 นาย คนแคระ 7 คน) ด้วยฟิลด์ crowd
 - ท่าทาง: {', '.join(BEAT_VERBS)}
 - สิ่งของที่ถือได้: {', '.join(ITEMS)}
+  ถ้าเรื่องต้องใช้ของที่ไม่มีในรายการ (เช่น ก้อนอำพัน ว่าว แผ่นโลหะ แว่นขยาย) ให้ตั้ง id อังกฤษตัวเล็กเองแล้วใส่ใน items ได้เลย ระบบจะวาดของชิ้นนั้นให้
+- เอฟเฟกต์ที่ระบบวาดได้: สายฟ้าฟาด แสงวาบ ประกายไฟฟ้า ของเรืองแสง กระแสไฟ/ลำแสงวิ่งตามเส้น เศษชิ้นเล็กลอยไปติดของ ควัน จอสั่น
+  พายุ (ฟ้ามืด ลมหมุน ของปลิว ฝน) ลมพัด ฝนตก น้ำท่วม/ทะเล/กระแสน้ำ (น้ำขึ้นท่วมพื้น) เส้นความเร็วตอนร่วงลงหลุมลึก
 - ของประกอบฉากที่วางบนพื้น (set piece): {', '.join(SETPIECES)}
 - ไอคอนอารมณ์เหนือหัว: {', '.join(EMOTES)}
 ดังนั้น:
 - แต่ละฉากมีเหตุการณ์เดียวที่ชัดเจน แสดงได้ด้วยการกระทำข้างบน
-- ห้ามเหตุการณ์ที่แสดงไม่ได้: ขี่หลัง กอด ต่อสู้ประชิด ระเบิด แปลงร่าง ฝูงชน ยานพาหนะวิ่ง ภาพย้อนอดีต
-- ใช้สถานที่น้อย ({'2-5 แห่งสำหรับเรื่องยาว' if mode == 'plan' else '1-2 แห่ง'}) และใช้ต่อเนื่องหลายฉาก
-- คำพากย์ต้องตรงกับสิ่งที่เห็นในภาพของฉากนั้น
+- ห้ามเหตุการณ์ที่แสดงไม่ได้: ขี่หลัง กอด ต่อสู้ประชิด ระเบิด แปลงร่าง ฝูงคนแปลกหน้าที่ไม่มีในรายชื่อตัวละคร ยานพาหนะวิ่ง ภาพย้อนอดีต
+- ทุกสิ่งที่คำพากย์บอกว่า "มี/เกิด" ต้องเห็นบนจอจริง ใส่ใน must_show ของฉากนั้น แล้วเลือกวิธีแสดง:
+  หลุม/โพรงที่ตกลงไป = จุดในสถานที่ prop=hole, เห็ดยักษ์ที่นั่งได้ = prop=mushroom, พายุ/ลม/ฝน/น้ำท่วม/ทะเลน้ำตา = เอฟเฟกต์,
+  ทหารนับสิบ = crowd, ตัวเล็กลง/ใหญ่ขึ้น = บอกใน visual_beat ว่า shrinks/grows, ของวางบนโต๊ะ = บอกใน visual_beat ว่า "on the table"
+- สถานที่ที่ต่างกันจริงในเรื่อง (เช่น อุโมงค์โพรงกระต่ายที่ร่วงลงไป vs ห้องโถงประตู, สวน vs ห้องพิจารณาคดี) ต้องเป็นคนละ location ห้ามยืมสถานที่อื่นมาใช้แทน
+- ขนาดตัวละครต้องต่อเนื่อง: ถ้าย่อหรือขยายแล้ว ฉากต่อๆ ไปตัวละครยังขนาดนั้นจนกว่าบทจะบอกว่ากลับมาปกติ
+- ใช้สถานที่เฉพาะที่สำคัญ ({'3-8 แห่งสำหรับเรื่องยาว' if mode == 'plan' else '2-5 แห่ง'}) และใช้ต่อเนื่องหลายฉาก
+- คำพากย์ต้องตรงกับสิ่งที่เห็นในภาพของฉากนั้น: คนดูต้องชี้ได้ว่าประโยคนี้คือท่าทางไหนของใครบนจอ
+- ห้ามเอาของในรายการไปแทนของอื่น (เช่น ห้ามใช้ stick แทนก้อนอำพัน, rope แทนว่าว, pot แทนแบตเตอรี่) ให้ตั้ง id ของจริงแทน
+- ห้ามบรรยายสิ่งที่ระบบทำไม่ได้: ฝูงคนแปลกหน้า ผู้คนมามุง ตัวหนังสือบนจอ (ใช้ตัวละครในเรื่อง + crowd หรือเอฟเฟกต์แทน)
+- ฉากสรุป/ข้อคิด/ปิดเรื่องก็ต้องมีการกระทำที่ตรงกับประโยค (เช่น พยักหน้า ยิ้มให้กล้อง ยื่นของที่ใช้ในเรื่องให้กัน)
+  ห้ามประโยคคติลอยๆ หลายฉากติดกัน และห้ามใส่ของแบบสัญลักษณ์ (กุญแจแทนความรู้ คบเพลิงแทนแสงไฟฟ้า)
+- ตัวละครที่ไม่ได้อยู่ในยุค/สถานที่เดียวกันในเนื้อเรื่อง ห้ามมาอยู่ฉากเดียวกัน
+- ก่อนตอบ ตรวจทุกฉาก: คำพากย์ ↔ visual_beat ↔ items ต้องเล่าเรื่องเดียวกัน visual_beat บอกของจริงที่ถือและเอฟเฟกต์ที่เกิด
 
 ฟิลด์:
-- characters {'2-5' if mode == 'plan' else '1-3'} ตัว: id ภาษาอังกฤษตัวเล็ก, name ไทย, role, description ภาษาอังกฤษ บอกให้ครบ: ชุด (สี ลวดลาย ขอบ เข็มขัด)
-  สิ่งที่สวมบนหัว ลักษณะหน้า (คิ้ว หนวด แว่น) ถ้าเป็นสัตว์ให้บอกรูปหัวและสีตัว (จะวาดเป็นตัวการ์ตูนยืนสองขา)
+- characters {'3-14 ตัว (ให้ครบทุกตัวละครสำคัญของเรื่อง)' if mode == 'plan' else '2-12 ตัว (ให้ครบทุกตัวละครสำคัญของเรื่อง ห้ามตัดตัวเด่นทิ้ง)'}: id ภาษาอังกฤษตัวเล็ก, name ไทย, role, description ภาษาอังกฤษ บอกให้ครบ: ชุด (สี ลวดลาย ขอบ เข็มขัด)
+  สิ่งที่สวมบนหัว ลักษณะหน้า (คิ้ว หนวด แว่น) ถ้าเป็นสัตว์ให้บอกรูปหัว รูปร่าง และสีตัว
+  ลักษณะนิสัยต้องเห็นจากหน้าตา: ตัวร้าย/ใจร้าย = คิ้วหนาชี้เฉียงขมวด ตาหรี่ดุ ปากเบะ/ยิ้มเยาะ สีชุดเข้มจัด (ห้ามหน้าตาใจดีแก้มแดงยิ้มหวาน), ตัวดี = ตาโตยิ้มอบอุ่น
   ห้ามใส่ของที่ถือในมือใน description (ของที่ถือจะใส่ในฉากแทน)
-  kind: male/female/boy/girl/animal/animal4/object/creature ให้ตรงตัวจริง — animal = สัตว์ยืน 2 ขาแบบคน ใส่เสื้อผ้าได้ (นิทาน การ์ตูน),
-  animal4 = สัตว์ตามธรรมชาติเดิน 4 ขา (หมา แมว ม้า วัว ที่ทำตัวเป็นสัตว์จริง ไม่ถือของ), สิ่งของที่มีชีวิตเช่นไพ่ กาน้ำชา นาฬิกา ต้องเป็น object
+  kind: male/female/boy/girl/animal/animal4/object/creature ให้ตรงตัวจริง — animal = สัตว์ยืน 2 ขาแบบคน ใส่เสื้อผ้าได้ (กระต่ายขาวใส่เสื้อกั๊ก),
+  animal4 = สัตว์รูปร่างสัตว์จริงเดิน 4 ขา แม้จะพูดได้หรือวิเศษ (หมา แมว ม้า วัว; แมวเชสเชียร์ = แมวลายประหลาดยิ้มกว้าง ไม่ใช่คนใส่ชุดแมว),
+  creature = สัตว์ประหลาด/หนอน/งู/มังกร (หนอนผีเสื้อ = ตัวยาวเป็นปล้องๆ ไม่มีขาคน), สิ่งของที่มีชีวิตเช่นไพ่ กาน้ำชา นาฬิกา ต้องเป็น object
+  (ทหารไพ่ = ตัวเป็นไพ่ทั้งใบ หัวเล็กโผล่ด้านบน แขนขาโผล่จากขอบไพ่)
+  size: ขนาดตัวปกติเทียบผู้ใหญ่ = 1 (เด็ก 0.8, คนแคระ 0.6, ภูตจิ๋ว/หนู 0.4, ยักษ์ 1.6) — ขนาดที่เปลี่ยนตามเรื่องไม่ต้องใส่ตรงนี้
   description ของผู้หญิงต้องระบุทรงผม สีผม และชุดกระโปรง/เดรสให้ชัด ผู้ชายระบุทรงผมสั้น หนวดเครา กางเกง ให้ดูต่างกันทันที
-- locations {'2-5' if mode == 'plan' else '1-2'} แห่ง: id (slug ภาษาอังกฤษ), setting (คำบรรยายภาษาอังกฤษละเอียดสำหรับวาดฉากหลัง ไม่มีคน)
+- locations {'3-8' if mode == 'plan' else '2-5'} แห่ง (ครบทุกสถานที่สำคัญของเรื่อง): id (slug ภาษาอังกฤษ), setting (คำบรรยายภาษาอังกฤษละเอียดสำหรับวาดฉากหลัง ไม่มีคน)
   และ spots 2-5 จุด = แผนผังเวที: id (slug), label (ไทย), x (0.1-0.9 ตำแหน่งแนวนอนบนพื้น), prop (set piece ที่วางตรงนั้น หรือ "none" ถ้าเป็นแค่จุดยืน)
+  prop ต้องเป็นของจริงตามชื่อจุด: จุดชื่อ rabbit_hole ต้อง prop=hole (ห้ามใช้ rock แทน), จุดเห็ดยักษ์ prop=mushroom, จุดโต๊ะ prop=table
   {layout_rule}
 {scene_field}
   speaker ("narrator" หรือ id ตัวละครที่พูดเอง), location (id), cast (id ตัวละครที่อยู่ในฉาก),
-  items (ของที่ถือ/ใช้/ยื่น/โยนในฉาก จากรายการ ห้ามใส่เครื่องแต่งกาย), visual_beat (อังกฤษ 1 ประโยค สิ่งที่คนดูเห็น อ้างชื่อ spot ได้),
-  action_hint (ไทย สั้นๆ)'''
+  items (ของที่ถือ/ใช้/ยื่น/โยนในฉาก id จากรายการ หรือ id ใหม่ของของจริงที่เรื่องต้องใช้ ห้ามใส่เครื่องแต่งกาย), visual_beat (อังกฤษ 1 ประโยค สิ่งที่คนดูเห็น อ้างชื่อ spot ได้),
+  action_hint (ไทย สั้นๆ), must_show (อังกฤษ สิ่งสำคัญที่คำพากย์พูดถึงและต้องเห็นบนจอ เช่น "rabbit hole in the ground", "sea of tears flooding the hall",
+  "storm wind blowing cards", "alice shrinks tiny" — ว่างได้), crowd (ถ้าคำพากย์พูดถึงกลุ่มของตัวละครเดียวกัน: character=id, count=2-8)'''
     spot = {'type': 'OBJECT', 'properties': {'id': {'type': 'STRING'}, 'label': {'type': 'STRING'}, 'x': {'type': 'NUMBER'},
                                              'prop': {'type': 'STRING', 'enum': ['none'] + SETPIECES}}, 'required': ['id', 'x', 'prop']}
     schema = {
@@ -336,15 +444,19 @@ def story(d, key):
             'source_work': {'type': 'STRING'},
             'characters': {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {
                 'id': {'type': 'STRING'}, 'name': {'type': 'STRING'}, 'role': {'type': 'STRING'},
-                'description': {'type': 'STRING'}, 'kind': {'type': 'STRING', 'enum': CHAR_KINDS}}, 'required': ['id', 'name', 'kind', 'description']}},
+                'description': {'type': 'STRING'}, 'kind': {'type': 'STRING', 'enum': CHAR_KINDS}, 'size': {'type': 'NUMBER'}},
+                'required': ['id', 'name', 'kind', 'description']}},
             'locations': {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {
                 'id': {'type': 'STRING'}, 'setting': {'type': 'STRING'}, 'spots': {'type': 'ARRAY', 'items': spot}},
                 'required': ['id', 'setting', 'spots']}},
             'scenes': {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {
                 'narration': {'type': 'STRING'}, 'speaker': {'type': 'STRING'}, 'location': {'type': 'STRING'},
                 'cast': {'type': 'ARRAY', 'items': {'type': 'STRING'}},
-                'items': {'type': 'ARRAY', 'items': {'type': 'STRING', 'enum': ITEMS}},
-                'visual_beat': {'type': 'STRING'}, 'action_hint': {'type': 'STRING'}},
+                'items': {'type': 'ARRAY', 'items': {'type': 'STRING'}},
+                'visual_beat': {'type': 'STRING'}, 'action_hint': {'type': 'STRING'},
+                'must_show': {'type': 'ARRAY', 'items': {'type': 'STRING'}},
+                'crowd': {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {'character': {'type': 'STRING'}, 'count': {'type': 'INTEGER'}},
+                                                     'required': ['character', 'count']}}},
                 'required': ['narration', 'location', 'cast', 'visual_beat']}}
         },
         'required': ['title', 'characters', 'locations', 'scenes']
@@ -360,19 +472,21 @@ def story(d, key):
         schema['properties']['scenes']['minItems'] = scene_count
         schema['properties']['scenes']['maxItems'] = scene_count
     out = gemini_json(key, prompt, schema, temperature=0.9, thinking='low', timeout=180,
-                      max_tokens=28000 if mode == 'plan' else 4000 + 450 * scene_count)
+                      max_tokens=28000 if mode == 'plan' else 6000 + 500 * scene_count)
     chars, seen = [], set()
-    for c in out.get('characters', [])[:6]:
+    for c in out.get('characters', [])[:16]:
         cid = _slug(c.get('id'), f'c{len(chars) + 1}')
         while cid in seen:
             cid += '2'
         seen.add(cid)
-        chars.append({'id': cid, 'name': c.get('name', cid), 'role': c.get('role', ''), 'kind': c.get('kind') if c.get('kind') in CHAR_KINDS else '', 'description': c.get('description', ''), 'svg': ''})
+        chars.append({'id': cid, 'name': c.get('name', cid), 'role': c.get('role', ''), 'kind': c.get('kind') if c.get('kind') in CHAR_KINDS else '', 'description': c.get('description', ''), 'svg': '',
+                      **({'size': _size(c.get('size'))} if _size(c.get('size')) else {})})
     if fixed_chars:
-        chars = [{'id': c['id'], 'name': c.get('name', c['id']), 'role': c.get('role', ''), 'kind': c.get('kind', ''), 'description': c.get('description', ''), 'svg': ''} for c in fixed_chars]
+        chars = [{'id': c['id'], 'name': c.get('name', c['id']), 'role': c.get('role', ''), 'kind': c.get('kind', ''), 'description': c.get('description', ''), 'svg': '',
+                  **({'size': _size(c.get('size'))} if _size(c.get('size')) else {})} for c in fixed_chars]
     ids = [c['id'] for c in chars]
     locations = []
-    for loc in out.get('locations', [])[:6]:
+    for loc in out.get('locations', [])[:10]:
         spots, used = [], set()
         for sp in loc.get('spots', [])[:6]:
             sid = _slug(sp.get('id'), f's{len(spots) + 1}')
@@ -398,9 +512,22 @@ def story(d, key):
         if loc not in loc_ids:
             loc = loc_ids[0]
         setting = next(l['setting'] for l in locations if l['id'] == loc)
-        scenes.append({'id': uuid.uuid4().hex[:8], 'narration': narration, 'speaker': speaker, 'location': loc,
-                       'setting': setting, 'cast': cast, 'items': [i for i in (s.get('items') or []) if i in ITEMS],
-                       'visual_beat': s.get('visual_beat', ''), 'action_hint': s.get('action_hint', '')})
+        crowd = {}
+        for g in s.get('crowd') or []:
+            if isinstance(g, dict) and g.get('character') in cast:
+                try:
+                    n = int(g.get('count') or 0)
+                except (TypeError, ValueError):
+                    n = 0
+                if n > 1:
+                    crowd[g['character']] = min(8, n)
+        sc = {'id': uuid.uuid4().hex[:8], 'narration': narration, 'speaker': speaker, 'location': loc,
+              'setting': setting, 'cast': cast, 'items': _scene_items(s.get('items')),
+              'visual_beat': s.get('visual_beat', ''), 'action_hint': s.get('action_hint', ''),
+              'must_show': [str(x)[:120] for x in (s.get('must_show') or []) if str(x).strip()][:5]}
+        if crowd:
+            sc['crowd'] = crowd
+        scenes.append(sc)
     res = {'title': out.get('title') or title, 'logline': out.get('logline', ''), 'source_work': str(out.get('source_work') or source).strip()[:120], 'characters': chars,
            'locations': locations, 'scenes': scenes}
     if mode == 'plan':
@@ -410,6 +537,26 @@ def story(d, key):
     if mode == 'part':
         return {'scenes': scenes}, 200
     return res, 200
+
+
+def _item_with_owner(it, owners):
+    """'watch (คนถือ: white_rabbit)' so the beats AI gives each item to the right character."""
+    who = (owners or {}).get(it) if isinstance(owners, dict) else None
+    if who is False:
+        return f'{it} (วางไว้ ไม่มีใครถือ)'
+    return f'{it} (คนถือ: {who})' if who else it
+
+
+def _scene_extra(s):
+    """must-show things, groups and current body sizes of a scene, as lines for the beats prompt"""
+    out = ''
+    if s.get('must_show'):
+        out += '\n  ต้องเห็นบนจอ: ' + '; '.join(str(x) for x in s['must_show'][:5])
+    if isinstance(s.get('crowd'), dict) and s['crowd']:
+        out += '\n  กลุ่ม (ระบบวาดเพิ่มให้เอง ใส่ beats ให้ตัวหลักตัวเดียว): ' + ', '.join(f'{k} x{v}' for k, v in s['crowd'].items())
+    if isinstance(s.get('sizes'), dict) and s['sizes']:
+        out += '\n  ขนาดตัวตอนเริ่มฉากนี้ (ต่อจากฉากก่อน, 1 = ปกติ): ' + ', '.join(f'{k}={v}' for k, v in s['sizes'].items())
+    return out
 
 
 def beats(d, key):
@@ -427,10 +574,14 @@ def beats(d, key):
     for s in scenes:
         cues = ' | '.join(f'{float(c.get("start", 0)):.1f}s "{c.get("text", "")}"' for c in (s.get('cues') or []))
         sc_txt.append(f'''ฉาก index={s.get("index")} ยาว {float(s.get("duration") or 5):.2f}s สถานที่={s.get("location")} ตัวละคร={",".join(s.get("cast") or [])} ผู้พูด={s.get("speaker")}
-  ภาพที่ต้องเห็น: {s.get("visual_beat", "")}
-  สิ่งที่ทำ: {s.get("action_hint", "")}  ของ: {",".join(s.get("items") or []) or "-"}
-  คำพากย์: {s.get("narration", "")}
+  ภาพที่ต้องเห็น: {s.get("visual_beat", "")}{_props_line(s)}
+  สิ่งที่ทำ: {s.get("action_hint", "")}  ของ: {",".join(_item_with_owner(it, s.get("item_owners")) for it in (s.get("items") or [])) or "-"}
+  คำพากย์: {s.get("narration", "")}{_scene_extra(s)}
   ซับ: {cues or "-"}''')
+    custom = [x for x in (d.get('custom_items') or []) if isinstance(x, dict) and x.get('id')]
+    custom_ids = [_slug(x.get('id'), '') for x in custom if _slug(x.get('id'), '')]
+    item_ids = ITEMS + [c for c in custom_ids if c not in ITEMS]
+    custom_txt = ('ของถือที่วาดเฉพาะเรื่องนี้ (ใช้ item=id เหมือนของทั่วไป): ' + ', '.join(f'{_slug(x.get("id"), "")} ({x.get("name", "")})' for x in custom)) if custom else ''
     prev = d.get('previous_end') or {}
     prev_txt = ('ตำแหน่งตัวละครตอนจบฉากก่อนหน้า: ' + json.dumps(prev, ensure_ascii=False)) if prev else ''
     prompt = f'''คุณคือผู้กำกับแอนิเมชัน วาง "จังหวะเรื่อง" (beats) ของแต่ละฉาก ให้คนดูเข้าใจเรื่องจากภาพ และตรงกับคำพากย์
@@ -441,6 +592,7 @@ def beats(d, key):
 แผนผังเวที (จุดบนพื้นของแต่ละสถานที่):
 {loc_txt}
 {prev_txt}
+{custom_txt}
 
 ฉาก:
 {chr(10).join(sc_txt)}
@@ -453,33 +605,64 @@ def beats(d, key):
 - hold: item=ของ ถือไว้ (ใส่ t=0 ถ้าถือตั้งแต่ต้นฉาก)   - pick_up: item=ของ หยิบขึ้นมา   - drop: item=ของ วางลงพื้น
 - give: item=ของ target=id ตัวละครที่รับ (จะเดินไปยื่นให้เอง)   - throw: item=ของ target=id ตัวละครหรือจุด   - eat: item=ของ
 - talk, point (target=ตัวละครหรือจุด), wave, nod, shake_head, think, surprised, celebrate, dance, sad, angry, laugh, bow, jump, sit, idle
+- sit_on: target=id จุดที่มีของให้นั่ง (chair, throne, mushroom, tree, table, rock หรือของสำคัญบนเวที) ปีนขึ้นไปนั่งบนนั้น
+  ใส่ t=0 ถ้านั่งอยู่บนนั้นตั้งแต่ต้นฉาก (เช่น หนอนผีเสื้อนั่งบนเห็ดยักษ์, แมวนั่งบนกิ่งไม้) — "sit" เฉยๆ คือนั่งกับพื้น
+- appear: ค่อยๆ ปรากฏตัวขึ้นมาตรงที่ยืน (start ที่จุดนั้น)   - vanish: ค่อยๆ หายตัวไป (แมวเชสเชียร์ ผี เวทมนตร์)
+- fall_into: target=id จุดหลุม/โพรง/บ่อ (prop hole หรือ well) วิ่งไปแล้วตกลงไปหายลับ
+- drop_in: target=id จุด ร่วงลงมาจากข้างบนจอแล้วลงพื้นที่จุดนั้น (ตกจากโพรง ตกจากฟ้า)
+- float: ลอยขึ้นกลางอากาศ target=id จุด/ตัวละครที่ลอยไปหา (ถูกน้ำพัด ลมพัด ร่วงในอุโมงค์) หรือ target="up" ลอยสูง   - land: ลงมายืนที่พื้น
 กฎ:
 - start = ตำแหน่งตอนเริ่มฉากของตัวละครทุกตัวใน cast: at=id จุด หรือ "offscreen_left"/"offscreen_right" (ถ้าจะเดินเข้ามาทีหลัง)
   ถ้าสถานที่เดิมกับฉากก่อน ให้เริ่มที่เดิมที่จบฉากก่อน (ความต่อเนื่อง)
+- ขนาดตัว: ระบบจำขนาดตัวต่อจากฉากก่อนเอง ห้ามใส่ scale ถ้าบทไม่ได้บอกว่าตัวเปลี่ยนขนาด
+  ถ้าฉากนี้มีการย่อ/ขยาย/กลับขนาดปกติ ให้ใส่ scale ใน beat ที่เกิดเหตุการณ์ เทียบขนาดปกติของตัวนั้น (ย่อจิ๋ว 0.35, ใหญ่ยักษ์ 1.8, กลับปกติ 1)
+  เช่น กินเห็ดแล้วกลับเป็นปกติ: eat item=mushroom t=1.0 แล้ว celebrate scale=1 t=2.0
 - beats เรียงตามเวลา t (วินาทีภายในฉาก) ให้ตรงกับคำในซับ เช่น พูดว่า "หักครึ่ง" ตอน 2.1s ก็ throw/drop ตอน 2.1s
+- "ต้องเห็นบนจอ" ของแต่ละฉากต้องทำให้เห็นจริงด้วยท่าหรือเอฟเฟกต์: หลุม → fall_into จุด hole, ทะเลน้ำตา/น้ำท่วม → fx flood + float,
+  พายุ → fx storm (+ float ถ้าตัวละครปลิว), ร่วงลงโพรง → fx speedlines + float, ปรากฏ/หายตัว → appear/vanish, นั่งบนเห็ด/กิ่งไม้ → sit_on
+- ของที่บทบอกว่าวางอยู่บนโต๊ะ ไม่ต้องให้ใครถือ (ระบบวางบนโต๊ะเอง) จนกว่าจะมีคนหยิบ (pick_up)
 - ทุกฉากต้องมีอย่างน้อย 3 beats ตัวละครที่ไม่ได้ทำอะไรให้มีปฏิกิริยา (nod, think, surprised, laugh)
 - ผู้พูดไม่ต้องใส่ talk ทั้งฉาก ระบบขยับปากเอง ใส่ท่าที่สื่อความหมายแทน
 - ตัวละครที่จะ give/throw/eat ของ ต้องถือของนั้นก่อน (hold หรือ pick_up)
-- emote = ไอคอนเหนือหัว ใส่ในจังหวะสำคัญ, expression = สีหน้า'''
+- emote = ไอคอนเหนือหัว ใส่ในจังหวะสำคัญ, expression = สีหน้า
+- fx = เอฟเฟกต์ของฉาก ใส่เมื่อคำพากย์/ภาพพูดถึงสิ่งนั้น (ฟ้าผ่า ไฟฟ้า แสง ควัน ดึงดูด) t ตรงกับคำในซับ dur = วินาที
+  at/to อ้างได้: id ตัวละคร, id ตัวละคร+".hand" (มือขวา) ".handL" ".head", id ของที่ถือ/วางอยู่ในฉาก, id จุด, "sky"
+{FX_HELP}
+  ภาพต้องตรงคำพูด: ถ้าพูดว่า "สายฟ้าฟาด" ต้องมี lightning ตรงคำนั้น ถ้าพูดว่า "ดึงดูดกระดาษ" ต้องมี attract'''
     beat = {'type': 'OBJECT', 'properties': {
         't': {'type': 'NUMBER'}, 'character': {'type': 'STRING'}, 'do': {'type': 'STRING', 'enum': BEAT_VERBS},
-        'target': {'type': 'STRING'}, 'item': {'type': 'STRING', 'enum': ['none'] + ITEMS},
+        'target': {'type': 'STRING'}, 'item': {'type': 'STRING', 'enum': ['none'] + item_ids},
         'emote': {'type': 'STRING', 'enum': ['none'] + EMOTES},
-        'expression': {'type': 'STRING', 'enum': ['neutral', 'happy', 'sad', 'angry', 'surprised', 'worried']}},
+        'expression': {'type': 'STRING', 'enum': ['neutral', 'happy', 'sad', 'angry', 'surprised', 'worried']},
+        'scale': {'type': 'NUMBER'}},
         'required': ['t', 'character', 'do']}
     start = {'type': 'OBJECT', 'properties': {'character': {'type': 'STRING'}, 'at': {'type': 'STRING'},
                                               'facing': {'type': 'STRING', 'enum': ['left', 'right', 'auto']}},
              'required': ['character', 'at']}
     schema = {'type': 'OBJECT', 'properties': {'scenes': {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {
         'index': {'type': 'INTEGER'}, 'summary': {'type': 'STRING'},
-        'start': {'type': 'ARRAY', 'items': start}, 'beats': {'type': 'ARRAY', 'items': beat}},
+        'start': {'type': 'ARRAY', 'items': start}, 'beats': {'type': 'ARRAY', 'items': beat},
+        'fx': {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {
+            't': {'type': 'NUMBER'}, 'type': {'type': 'STRING', 'enum': FX_TYPES}, 'at': {'type': 'STRING'},
+            'to': {'type': 'STRING'}, 'dur': {'type': 'NUMBER'}}, 'required': ['t', 'type']}}},
         'required': ['index', 'start', 'beats']}}}, 'required': ['scenes']}
     out = gemini_json(key, prompt, schema, temperature=0.6, timeout=180, thinking='low', max_tokens=6000 + 1500 * len(scenes))
     ids = [c.get('id') for c in chars]
     by_index = {int(s.get('index', -1)): s for s in scenes}
+    got = [sc for sc in (out.get('scenes') or []) if isinstance(sc, dict)]
+    # models without schema enforcement (Gemini web, OpenRouter) sometimes renumber a batch from 0 (asked 45-49, answer 0-4):
+    # when no returned index matches, map the answers to the requested scenes in order
+    def _idx(sc):
+        try:
+            return int(sc.get('index', -1))
+        except (TypeError, ValueError):
+            return -1
+    if got and not any(_idx(sc) in by_index for sc in got):
+        for sc, src in zip(got, scenes):
+            sc['index'] = src.get('index')
     result = []
-    for sc in out.get('scenes', []):
-        src = by_index.get(int(sc.get('index', -1)))
+    for sc in got:
+        src = by_index.get(_idx(sc))
         if not src:
             continue
         cast = [c for c in (src.get('cast') or []) if c in ids]
@@ -499,7 +682,15 @@ def beats(d, key):
             if cid and cid not in got:
                 got.add(cid)
                 at = st.get('at') if (st.get('at') in spot_ids or str(st.get('at', '')).startswith('offscreen')) else None
-                starts.append({'character': cid, 'at': at, 'facing': st.get('facing', 'auto')})
+                st_obj = {'character': cid, 'at': at, 'facing': st.get('facing', 'auto')}
+                if st.get('scale') is not None:
+                    try:
+                        sc_val = float(st.get('scale'))
+                        if sc_val > 0:
+                            st_obj['scale'] = round(min(2.5, max(0.25, sc_val)), 3)
+                    except (TypeError, ValueError):
+                        pass
+                starts.append(st_obj)
         bl = []
         for b in sc.get('beats', []):
             cid = fix_char(b.get('character'))
@@ -508,7 +699,7 @@ def beats(d, key):
             nb = {'t': round(min(dur - 0.1, max(0.0, float(b.get('t', 0)))), 2), 'character': cid, 'do': b.get('do', 'idle')}
             tgt = b.get('target')
             if tgt:
-                tf = fix_char(tgt) if tgt not in spot_ids and tgt not in ('left', 'right') else tgt
+                tf = fix_char(tgt) if tgt not in spot_ids and tgt not in ('left', 'right', 'up') else tgt
                 if tf:
                     nb['target'] = tf
             for k in ('item', 'emote'):
@@ -516,12 +707,37 @@ def beats(d, key):
                     nb[k] = b[k]
             if b.get('expression'):
                 nb['expression'] = b['expression']
+            if b.get('scale') is not None:
+                try:
+                    sc_val = float(b.get('scale'))
+                    if sc_val > 0:
+                        nb['scale'] = round(min(2.5, max(0.25, sc_val)), 3)
+                except (TypeError, ValueError):
+                    pass
             bl.append(nb)
         bl.sort(key=lambda b: b['t'])
-        result.append({'index': src.get('index'), 'summary': sc.get('summary', ''), 'start': starts, 'beats': bl})
+        fx = []
+        for f in (sc.get('fx') or [])[:8]:
+            if not isinstance(f, dict) or f.get('type') not in FX_TYPES:
+                continue
+            try:
+                ft = round(min(dur - 0.1, max(0.0, float(f.get('t', 0)))), 2)
+                fd = round(min(dur, max(0.2, float(f.get('dur')))), 2) if f.get('dur') else None
+            except (TypeError, ValueError):
+                continue
+            nf = {'t': ft, 'type': f['type']}
+            for k in ('at', 'to'):
+                if f.get(k):
+                    nf[k] = str(f[k])[:60]
+            if fd:
+                nf['dur'] = fd
+            fx.append(nf)
+        result.append({'index': src.get('index'), 'summary': sc.get('summary', ''), 'start': starts, 'beats': bl, 'fx': fx})
     if not result:
         return {'error': 'AI ไม่ได้ส่งจังหวะเรื่องกลับมา ลองใหม่อีกครั้ง'}, 502
-    return {'scenes': result}, 200
+    done = {r['index'] for r in result}
+    missing = [s.get('index') for s in scenes if s.get('index') not in done]
+    return {'scenes': result, 'missing': missing}, 200
 
 
 SKELETON_ONLY = SKELETON_SPEC[SKELETON_SPEC.index('SKELETON (mandatory'):]
@@ -538,35 +754,40 @@ COMMON_RULES = '''RULES FOR EVERY STYLE:
 CHAR_KINDS = ['male', 'female', 'boy', 'girl', 'animal', 'animal4', 'object', 'creature']
 KIND_RULES = {
     'female': """WOMAN — must read as female at first glance (never just a male figure in a dress):
-  * Visible HAIR is mandatory (long hair, bob, ponytail, bun or braids in a real hair colour, filled, outline #222 width 3).
-    Hair is a SOLID MASS attached to the head, never thin strips or lines floating beside it. Build it in 3 layers exactly like
-    the LADY reference:
-      1. BACK HAIR — first element of the head group, BEHIND the head circle: one big filled shape wider than the head
-         (x≈44-156) from the crown (y≈0) down past the jaw to the shoulders/back (y≈130-150 for long hair, y≈100 for a bob).
-      2. the head circle + shading + outline.
-      3. FRONT HAIR CAP — drawn ON TOP of the head circle: covers the whole top of the head from the outline down to a
-         fringe/parting line at y≈34-42, following the head curve, plus a side lock on each side hugging the head outline
-         (x 50-70 and 130-150) down to y≈100-108. It must cover the head outline at the top so no bald white skull shows.
-    Headbands, bows, crowns and tiaras sit ON the hair (after layer 3), crowns on top of the hair mass.
-  * Feminine face: thin arched brows (stroke 3), eyelashes (2-3 short strokes at the outer top of each eye), rosy cheek
-    ellipses (opacity .35), small coloured lips (mouth_closed in rose/red).
-  * Silhouette: dress or skirt that FLARES out (A-line / bell) from a narrow waist to y≈230-245, wider than the hips,
-    puff sleeves or fitted sleeves; small shoes. Slimmer neck and shoulders than a man.""",
-    'girl': """GIRL (child) — like WOMAN rules (visible long hair / pigtails / bow, eyelashes, rosy cheeks, flared dress or skirt),
-  plus bigger eyes, rounder cuter face, no make-up, playful colours.""",
+  * Visible HAIR is mandatory (long hair, bob, ponytail, bun or braids in a real hair colour, filled, outline matching the style).
+    Hair is a SOLID MASS attached to the head, never thin strips or floating sausages. CRITICAL LAYERING RULE so arms are NEVER covered:
+      1. LONG BACK HAIR (anything below y=104, e.g. flowing down to y=150-175): draw it as the VERY FIRST shape inside <g id="body">
+         (BEFORE the neck and dress) so it sits BEHIND the torso AND BEHIND arm_l / arm_r! Never let hair in <g id="head"> hang down
+         over the arms (x 55-86 or x 114-145 below y=112) — otherwise the arms disappear and hands look detached!
+      2. UPPER BACK HAIR inside <g id="head"> (first element of head): stays above y=104 behind the head circle and ears.
+      3. the head circle/face + shading + outline.
+      4. FRONT HAIR CAP & SHORT SIDE LOCKS inside <g id="head"> — drawn ON TOP of the head: covers the top of the head down to bangs
+         at y≈34-42, plus short cheek-framing side locks hugging the face sides (x 46-64 and 136-154) ending cleanly at y≈95-106.
+    Headbands, bows, crowns and tiaras sit ON the hair (after layer 4), crowns on top of the hair mass.
+  * Feminine face: thin arched brows (stroke 2.8-3), eyelashes (2 short strokes at outer top of each eye), rosy cheek
+    ellipses (opacity .35-.6), cute lips/smile.
+  * Silhouette: dress or skirt that FLARES out (A-line / bell) from a narrow waist to y≈226-245, wider than the hips,
+    puff sleeves or fitted sleeves; cute shoes. Slimmer neck and shoulders than a man.""",
+    'girl': """GIRL (child) — like WOMAN rules (long back hair placed first inside <g id="body"> so arms are 100% visible,
+  short cheek-framing side locks ending by y≈104, eyelashes, rosy cheeks, flared A-line dress or skirt),
+  plus bigger sparkling eyes, rounder cuter face, no make-up, playful colours.""",
     'male': """MAN — must read as male at first glance:
   * Short hair (crew cut, side part, messy, bald, or covered by headwear) — never long flowing hair unless the role demands it.
   * Thick straight or angled brows (stroke 5-6), optional beard / stubble / mustache that fits the role.
   * Silhouette: broad squared torso (tunic, shirt, coat, armour), trousers on the legs (leg lines in trouser colour), sturdy shoes.""",
     'boy': """BOY (child) — short messy hair or cap, big eyes, no facial hair, shorts or trousers, t-shirt/overalls, playful colours.""",
-    'animal': """ANIMAL — the character IS that animal standing on two legs. NEVER a white human head with animal ears stuck on.
+    'animal': """ANIMAL — the character IS that animal standing on two legs. NEVER a white human head with animal ears stuck on,
+  and NEVER a person wearing an animal costume or mascot suit (no human hair, no human skin-coloured face, no costume hood edge
+  around the face, no human body shape with a zipper-suit look): fur covers the whole head and body, the head is the animal's
+  head with its own big species features (a hare/rabbit has LONG upright ears at least as tall as the head; a cat has pointed
+  ears and a short muzzle), and the body keeps the animal's proportions (round furry belly, short legs, paws, visible tail).
   * Head (centred near cx=100 cy=58, ears up to y=-38): the species' own head SHAPE, NOT a plain circle — e.g. a wider
     oval with fluffy cheek bumps, a muzzle/snout that bulges out, fur tufts on top — in its fur/skin colour, outline #222.
     Even for a white animal, add soft grey fur shading and pink/grey details so it reads as fur, not a human face.
     Use the species' eyes (e.g. rabbit: red or black round eyes; cat: almond eyes), not a human face —
     e.g. rabbit: long upright ears with pink inner ear, pink triangle nose, whisker lines, buck teeth;
     cat: triangle ears, whiskers, small nose; dog: floppy ears, snout with black nose; bear: round ears, light muzzle;
-    bird: beak; mouse: big round ears; caterpillar: green segmented head with antennae.
+    bird: beak; mouse: big round ears; caterpillar/worm/snake: follow the WORM-LIKE creature rules (segmented body, no human legs).
   * Lighter muzzle / face patch around the mouth, the species' markings (stripes, spots).
   * Torso: a rounded fur-coloured body that starts right under the head (the head overlaps the top of the torso, no gap, no
     floating head) and widens to the hips, lighter belly patch; TAIL drawn first inside the body group; hands = paws in fur colour
@@ -593,9 +814,21 @@ KIND_RULES = {
   * Show ALL identifying details as shapes (no <text>): suit symbols and the card number as shape pips (e.g. Two of Hearts =
     two big red heart paths in the centre + small hearts in the corners), clock numerals as dots, teapot lid and spout.
     Keep the face area x 70-130, y 40-96 clear of those details.
-  * Thin dark stick arms and legs (#222) come out of the object's sides/bottom at the normal pivots; small hands and shoes.""",
+  * Thin dark stick arms and legs (#222) come out of the object's sides/bottom at the normal pivots; small hands and shoes.
+  * PLAYING-CARD SOLDIER / card guard: the card IS the whole torso — a big flat upright card (rounded rectangle about x 50-150,
+    y 96-262, white/cream with a thin outline) with one big suit symbol (heart/spade/club/diamond) in the centre and small
+    pips in two corners; a SMALL round head sits ON TOP of the card (inside the head group, face around y 40-96) wearing a
+    hood or helmet in the suit colour, with a scalloped/zigzag collar where the head meets the card; arms come out of the
+    card's sides at shoulder height, legs come out of the bottom edge with dark boots. Serious guard face (straight brows).""",
     'creature': """FANTASY CREATURE (dragon, monster, ghost, robot, alien, fairy...) — use the creature's own head shape, skin/colour,
-  horns, wings (drawn first inside the body group), tail, scales or metal panels. Never a plain white human head.""",
+  horns, wings (drawn first inside the body group), tail, scales or metal panels. Never a plain white human head.
+  WORM-LIKE creatures (caterpillar, worm, snake, slug): NO human legs and NO human torso. The body is a chain of round
+  segments: the upper body rises upright from the hips as 3-4 stacked round segments (inside <g id="body">), and the lower body
+  is a long row of 4-6 segments lying on the ground curling to one side (also in the body group, drawn FIRST so it is behind),
+  each segment with a lighter belly patch and a pair of tiny stubby feet underneath. The leg_l / leg_r groups contain only a
+  tiny stub foot hidden under the front segment (still with the line hip -> foot so the engine works). Caterpillar: round head
+  with two antennae ending in balls, big eyes; small stubby arms. It must read as a caterpillar at first glance, never as an
+  alien, robot or person.""",
 }
 
 
@@ -644,6 +877,19 @@ QUAD_SPEC = '''QUADRUPED SKELETON (mandatory — the engine swings the legs and 
 - Allowed: g, defs, path, circle, ellipse, rect, line, polyline, polygon, linearGradient, radialGradient, stop, clipPath.'''
 
 
+VILLAIN_RULE = """VILLAIN / MEAN CHARACTER — the face must look mean at first glance, never sweet or friendly, whatever the art style:
+  * Brows: thick, angled sharply DOWN toward the nose (a V shape), close to the eyes. Eyes: narrowed, half-closed heavy upper
+    lids, small pupils, no sparkles, no big round cute eyes. Mouth_closed: a downturned frown or a one-sided cruel smirk;
+    mouth_open: shouting, showing teeth. NO rosy blush cheeks, no smile.
+  * Costume and colours bold and dramatic (deep red, black, purple, gold), sharp angular shapes (pointed collar, spiky crown,
+    high stiff ruff); posture upright and proud."""
+_VILLAIN_WORDS = re.compile(r'villain|evil|wicked|cruel|tyrant|\bmean\b|furious|bad guy|antagonist|ตัวร้าย|ใจร้าย|ชั่วร้าย|โหดร้าย|เผด็จการ|เจ้าอารมณ์|เอาแต่ใจ|ขี้โมโห|เกรี้ยวกราด|กริ้ว|ราชินีโพแดง|queen of hearts|แม่มดใจร้าย', re.I)
+
+
+def is_villain(c):
+    return bool(_VILLAIN_WORDS.search(f"{c.get('name', '')} {c.get('role', '')} {c.get('description', '')}"))
+
+
 def kind_rules(kind):
     if kind in KIND_RULES:
         return 'CHARACTER KIND (this overrides any head/costume rule of the style below):\n' + KIND_RULES[kind]
@@ -654,38 +900,27 @@ def kind_rules(kind):
 
 # key -> (label, style description, [(reference name, svg)])
 CHAR_STYLES = {
-    'stick': ('Stick figure ใส่ชุด', None, [('KING', KING_SVG), ('PIRATE', PIRATE_SVG)]),
-    'flat': ('Flat vector คนจริง', '''STYLE: modern flat vector illustration of a REAL-LOOKING person (explainer-video look), NO outlines anywhere.
-- Head: skin-tone circle (cx=100 cy=60 r≈46) — pick a skin tone that fits the character (light, tan, brown, dark).
-  Real hairstyle as a solid flat shape on top (may come down the sides beside the ears, never over the eyes), small ear circles.
-  Simple face: small dark dot eyes, short rounded-rect brows, a small mouth. Optional glasses, beard, hijab, cap that fit the role.
-- Arms: skin-tone lines (width 9) with a flat sleeve polygon, skin-tone hand circle r≈6.
-- Legs: trouser-colour lines (width 12-13) with light flat shoes. Torso: flat garment with ONE darker flat side panel for depth
-  (no opacity overlays, no outlines, no gradients), collar/neckline in skin tone, belt or details as flat shapes.
-- Harmonious modern palette (teal, navy, mustard, coral, off-white).''', [('OFFICE WORKER', FLAT_SVG)]),
-    'doodle': ('Doodle ลายเส้นมือ', '''STYLE: hand-drawn doodle / sketchbook look, monochrome ink (#2a2a2a) on off-white paper fill (#fffdf6).
-- Every shape is filled #fffdf6 (or none) and outlined with #2a2a2a; NO other colours (optionally ONE small accent colour on a detail).
-- Wobbly hand-drawn contours: build the head and costume with slightly irregular quadratic curves instead of perfect circles/rects.
-- Hatching lines (short parallel strokes, width 2) for shadows on the right side of the costume; a few doodle details
-  (scribbled hair, sketchy glasses, patches, stitches). Limb lines width 4, small hand circles r≈5.''', [('SKETCHY GUY', DOODLE_SVG)]),
-    'animal': ('สัตว์ / มาสคอต', '''STYLE: cute cartoon ANIMAL MASCOT standing on two legs (any animal: cat, dog, bear, rabbit, dinosaur, bird...).
-- Head: the animal's head shape and fur/skin colour centred on cx=100 cy=58 r≈48, with its ears / horns / beak / snout,
-  a lighter muzzle patch around the mouth, whiskers or spots as fits. Ears may stick up to y=-30.
-- Body: torso in the animal colour with a lighter belly patch and markings (stripes, spots, scales); the TAIL is drawn inside
-  the body group (behind the torso, first in the group) curving out to one side.
-- Limbs: thin dark lines (#222, width 5.5-6), hand circles and oval feet in the fur colour with a dark outline.
-- Optional small costume piece that fits the role (scarf, vest, hat) but the animal must stay clearly recognisable.
-- Bold saturated colours, dark outlines #222 width 2.5-4, clean shapes.''', [('ORANGE CAT', CAT_SVG)]),
+    'stick': ('Stick ใส่ชุดหัวกลมขาว', None, [('KING', KING_SVG), ('PIRATE', PIRATE_SVG), ('LADY', LADY_SVG)]),
+    'chibi': ('Chibi Storybook', '''STYLE: warm Chibi Storybook children's picture-book character with soft rounded brown outlines (#5a3a2e, stroke-width 2.8-3.2, never harsh pure black).
+- Proportions & Head: squishy rounded chubby face (ellipse rx≈50 ry≈44 centred near cx=100 cy=56) with warm skin tone (never pure paper white #ffffff), cute round ears (r≈9), tiny soft nose curve, rosy blush cheeks (#ff8fa3 opacity 0.55-0.6), and fluffy layered hair with soft highlight and cute accessories (e.g. hairclip, ahoge, ribbon).
+- Neck & Chin: draw the neck in <g id="body"> starting at y=90 (height 26) so the head and neck connect seamlessly with NO gap; keep any upper back-hair shape inside <g id="head"> above y=90 so no hair edge peeks out between the chin and neck.
+- Eyes: big sparkling kawaii eyes (white sclera, rich coloured iris, dark pupil, 2 bright white highlight dots, soft arched upper lash stroke).
+- Limbs & Outfit: soft rounded chibi limbs with warm outfits/overalls/dresses, subtle flat shadow panels for depth, cute chunky rounded sneakers or boots, and gentle pastel/storybook palette (warm yellows, sky blues, coral reds, mint greens, soft browns).''', [('CHIBI KID', CHIBI_SVG)]),
+    'paper': ('Paper Cutout', '''STYLE: warm Paper Cutout / Craft Layered storybook character — NO black outlines anywhere.
+- Construction: every part (head, hair, torso, sleeves, buttons, legs, shoes) looks like a flat cut-out piece of textured craft paper layered on top of each other.
+- Depth & Shadows: place a subtle dark offset shadow shape (fill="#000" opacity="0.14", shifted +3px x / +3px y, stroke="none") directly BEHIND major paper layers (head, torso) to give crisp paper-cut depth.
+- Neck & Chin: draw the neck in <g id="body"> starting at y=90 (height 26) so the head and neck connect seamlessly with NO gap.
+- Craft Details: add delicate stitched dashed accents (stroke-dasharray="5 4", stroke-width="2", soft cream #f4f1de or gold #f2cc8f) inside garments, hair, and shoes; warm earthy craft palette (terracotta #e07a5f, cream #f4f1de, mustard #f2cc8f, sage #81b29a, navy #3d405b, dusty rose #b56576).''', [('PAPER CRAFT', PAPER_SVG)]),
 }
 
 
-def style_brief(style):
+def style_brief(style='stick'):
     """Short English line telling the story writer how characters of this style should be described."""
-    return {
-        'flat': 'realistic flat-vector PEOPLE (state skin tone, hairstyle and modern clothing)',
-        'doodle': 'black-ink hand-drawn doodle characters (describe the costume by shapes and patterns, no colours)',
-        'animal': 'cartoon ANIMAL mascots standing on two legs (every character is an animal: state the species, fur colour and markings)',
-    }.get(style, '')
+    if style == 'chibi':
+        return 'cute warm Chibi Storybook character with soft brown outlines, chubby rosy cheeks, sparkling big eyes, and pastel storybook outfit'
+    if style == 'paper':
+        return 'layered Paper Cutout craft character with no black outlines, subtle paper drop-shadows, stitched dashed details, and warm earthy craft palette'
+    return 'classic stick figure in costume with a big round white head and bold flat costume'
 
 
 def character(d, key):
@@ -694,31 +929,38 @@ def character(d, key):
     if not desc:
         return {'error': 'ตัวละครยังไม่มีคำอธิบาย'}, 400
     feedback = (d.get('feedback') or '').strip()
-    style = d.get('style') if d.get('style') in CHAR_STYLES else 'stick'
-    _, style_txt, refs = CHAR_STYLES[style]
+    style = c.get('style') or d.get('style') or 'stick'
+    if style not in CHAR_STYLES:
+        style = 'stick'
+    _, style_desc, style_refs = CHAR_STYLES[style]
     kind = c.get('kind') if c.get('kind') in CHAR_KINDS else guess_kind(c)
-    if style == 'stick' and kind in ('female', 'girl'):
-        refs = [('LADY (female: copy this hair construction)', LADY_SVG), refs[0]]
-    elif kind == 'animal' and style != 'animal':
-        refs = [('ORANGE CAT (animal standing on two legs: copy this head/face construction and quality)', CAT_SVG), refs[0]]
-        if style == 'stick':  # the stick spec is about a white human head in costume; use the mascot body rules instead
-            spec = f'{CHAR_STYLES["animal"][1]}\n\n{COMMON_RULES}\n\n{SKELETON_ONLY}'
-    elif kind == 'animal4':
-        refs = [('FOUR-LEGGED CAT (quadruped skeleton: copy this structure and quality)', QUAD_SVG)]
-        look = style_txt.split('\n')[0] if style_txt else 'STYLE: bold cartoon look with dark outlines #222, flat colours with 1-2 tone shading.'
-        spec = f'{look}\n\n{QUAD_SPEC}'
-    spec = SKELETON_SPEC if style_txt is None else f'{style_txt}\n\n{COMMON_RULES}\n\n{SKELETON_ONLY}'
+    quad = kind == 'animal4'
+    spec = QUAD_SPEC if quad else SKELETON_SPEC
+    if quad:  # the human references would pull the drawing back onto two legs: only keep one for the line/colour style
+        refs = [(f'{name} (STYLE ONLY — copy the outline, colouring and face style, NOT the two-legged human skeleton)', svg)
+                for name, svg in list(style_refs)[:1]]
+    elif style == 'chibi':
+        refs = [('CHIBI GIRL (female: copy this hair layering & flared dress)', CHIBI_GIRL_SVG)] + list(style_refs) if kind in ('female', 'girl') else list(style_refs)
+    elif style == 'paper':
+        refs = list(style_refs)
+    else:
+        refs = [('KING', KING_SVG), ('PIRATE', PIRATE_SVG)]
+        if kind in ('female', 'girl'):
+            refs = [('LADY (female: copy this hair construction)', LADY_SVG)] + refs
+
     ref_txt = '\n'.join(f'=== {name} ===\n{svg}' for name, svg in refs)
+    style_txt = f'\n{style_desc}\n' if style_desc else ''
     prompt = f'''You are a senior vector illustrator for a 2D cartoon animation channel. Write the SVG code for ONE character.
-Character name: {c.get('name', '')}   Role: {c.get('role', '')}
+Character name: {c.get("name", "")}   Role: {c.get("role", "")}
 Look / costume: {desc}
 {kind_rules(kind)}
-{('This character comes from the existing story "' + str(d.get('source_work'))[:120] + '". Make the costume, colours, hair and signature accessories closely resemble how this character is classically depicted in that story, while keeping the target art style below.') if d.get('source_work') else ''}
-{('Revision request from the user (must apply): ' + feedback) if feedback else ''}
-
+{VILLAIN_RULE if is_villain(c) else ""}
+{("This character comes from the existing story \"" + str(d.get("source_work"))[:120] + "\". Make the costume, colours, hair and signature accessories closely resemble how this character is classically depicted in that story, while keeping the target art style below.") if d.get("source_work") else ""}
+{("Revision request from the user (must apply): " + feedback) if feedback else ""}
+{style_txt}
 {spec}
 
-Reference character{'s' if len(refs) > 1 else ''} in the exact target style and skeleton (study the structure, shading, proportions and layering,
+Reference character{"s" if len(refs) > 1 else ""} in the exact target style and skeleton (study the structure, shading, proportions and layering,
 then design a NEW character for the role above in the SAME style — do not copy the costume, gender, species or head shape;
 the CHARACTER KIND rules decide those):
 {ref_txt}
@@ -734,7 +976,7 @@ Reply with the raw SVG code only, starting with <svg and ending with </svg> — 
         else:
             p = prompt + f'\n\nThe previous answer was missing group ids: {", ".join(missing)}. Include all of them.'
         try:
-            out = gemini_json(key, p, None, temperature=0.7, max_tokens=24000, raw=True)
+            out = gemini_json(key, p, None, temperature=0.7, max_tokens=24000, raw=True, task='draw')
         except Exception:
             if svg:  # keep the earlier usable result
                 break
@@ -747,7 +989,7 @@ Reply with the raw SVG code only, starting with <svg and ending with </svg> — 
             svg, missing = new, new_missing
         elif not svg:
             missing = ['svg']
-        want = 'q' if kind == 'animal4' else '2'
+        want = 'q' if quad else '2'
         if svg and f'data-skel="{want}"' not in svg[:300]:
             svg = re.sub(r'\sdata-skel="[^"]*"', '', svg, count=1).replace('<svg', f'<svg data-skel="{want}"', 1)
         if not missing:
@@ -774,6 +1016,196 @@ Technique:
   Forbidden: text, image, use, script, style, foreignObject, filter.'''
 
 
+PROP_SIZES = ['small', 'medium', 'large', 'huge']
+
+
+def story_props(d, key):
+    """Find the key objects the plot revolves around (a skeleton being assembled, a machine being built, a magic tree...)
+    that the stock item/set-piece lists cannot show, and decide in which scenes, where, and how complete each one is."""
+    scenes = d.get('scenes') or []
+    locations = d.get('locations') or []
+    if not scenes:
+        return {'error': 'ยังไม่มีฉาก'}, 400
+    loc_txt = '\n'.join(f'- {l.get("id")}: ' + ', '.join(f'{s.get("id")} (x={s.get("x")}, {s.get("prop") or "none"})'
+                                                        for s in l.get('spots', [])) for l in locations)
+    sc_txt = '\n'.join(f'{i}. [{s.get("location")}] {str(s.get("narration", ""))[:200]} | ภาพ: {str(s.get("visual_beat", ""))[:200]}'
+                       + (f' | ถือ: {",".join(s.get("items") or [])}' if s.get('items') else '')
+                       for i, s in enumerate(scenes))
+    custom_ids = []
+    for s in scenes:
+        for it in s.get('items') or []:
+            if it not in ITEMS and it not in custom_ids:
+                custom_ids.append(it)
+    prompt = f'''คุณคือผู้กำกับศิลป์แอนิเมชัน อ่านบททั้งเรื่องแล้วหา "ของสำคัญของเรื่อง" ที่คนดูต้องเห็นบนจอถึงจะเข้าใจเรื่อง
+ชื่อเรื่อง: {d.get('title', '')}
+ระบบมีของสำเร็จรูปอยู่แล้ว (ไม่ต้องใส่ซ้ำ): ของถือ {', '.join(ITEMS)} / ของวางพื้น {', '.join(SETPIECES)}
+ให้หาเฉพาะของที่ไม่มีในรายการและสำคัญต่อเนื้อเรื่อง 0-3 ชิ้น (ของวางบนพื้น) เช่น โครงกระดูกไดโนเสาร์ที่ค่อยๆ ถูกประกอบ, ยานหรือเครื่องจักรที่กำลังสร้าง,
+ต้นไม้วิเศษที่โตขึ้น, รูปปั้นที่กำลังแกะสลัก, ภาพวาดที่กำลังวาด, บ้านที่กำลังสร้าง, กองสมบัติ, ไข่ยักษ์ ฯลฯ
+ถ้าบทพูดถึงการสร้าง/ประกอบ/ซ่อม/ปลูก/เติบโตทีละขั้น ของนั้นต้อง builds=true และต้องเห็นความคืบหน้าในแต่ละฉาก
+
+แผนผังเวที (จุดบนพื้นของแต่ละสถานที่ — id (x, ของที่วางอยู่)):
+{loc_txt}
+
+บท (index. [สถานที่] คำพากย์ | ภาพ):
+{sc_txt}
+
+ฟิลด์:
+- props: id (slug อังกฤษ), name (ไทย), description (อังกฤษ ละเอียด: หน้าตาตอนสมบูรณ์ สี วัสดุ รูปทรง ถ้าเป็นโครงกระดูกให้บอกชนิดและท่า),
+  size (เทียบกับคนสูง 1 คน: small = ไม่เกินเข่า, medium = ประมาณคน, large = ใหญ่กว่าคน, huge = ใหญ่มากเกือบเต็มจอ), builds (true/false)
+- appearances: ทุกฉากที่ของนั้นควรมองเห็นบนจอ (รวมฉากหลังจากสร้างเสร็จที่ยังอยู่ในสถานที่เดิม เช่นจัดแสดง):
+  scene (index), prop (id), spot (id จุดในสถานที่ของฉากนั้น เลือกจุดที่ "ไม่มีของวาง" ถ้ามี — ไม่ใช่จุดประตู/ทางเข้า),
+  progress (0-1 ความสมบูรณ์ "ตอนจบฉาก": กองชิ้นส่วนเริ่มต้น ~0.1, ประกอบไปครึ่งทาง 0.5, เสร็จ 1)
+  progress ต้องไม่ลดลงตามเวลา ห้ามกระโดดเป็น 1 ก่อนบทบอกว่าเสร็จ ของที่ builds=false ให้ progress=1 เสมอ
+  ฉากที่อยู่คนละสถานที่กับของ ห้ามใส่ (ยกเว้นบทบอกว่ามันถูกย้ายไปที่นั่น เช่น ไปจัดแสดงที่พิพิธภัณฑ์)
+- ถ้าเรื่องไม่มีของแบบนี้เลย ส่ง props และ appearances เป็นรายการว่าง
+- items: ของถือในมือที่ไม่มีในรายการสำเร็จรูป ต้องใส่ "ทุกตัว" ในรายการนี้: {', '.join(custom_ids) or '(ไม่มี)'}
+  แต่ละชิ้น: id (ตามรายการ), name (ไทย), description (อังกฤษ ละเอียดพอวาด: รูปทรง สี วัสดุ ขนาดเทียบมือ ถ้าเป็นว่าวให้บอกว่ามีเชือกยาวห้อย)'''
+    schema = {'type': 'OBJECT', 'properties': {
+        'props': {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {
+            'id': {'type': 'STRING'}, 'name': {'type': 'STRING'}, 'description': {'type': 'STRING'},
+            'size': {'type': 'STRING', 'enum': PROP_SIZES}, 'builds': {'type': 'BOOLEAN'}},
+            'required': ['id', 'name', 'description', 'size', 'builds']}},
+        'appearances': {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {
+            'scene': {'type': 'INTEGER'}, 'prop': {'type': 'STRING'}, 'spot': {'type': 'STRING'}, 'progress': {'type': 'NUMBER'}},
+            'required': ['scene', 'prop', 'spot', 'progress']}},
+        'items': {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {
+            'id': {'type': 'STRING'}, 'name': {'type': 'STRING'}, 'description': {'type': 'STRING'}},
+            'required': ['id', 'name', 'description']}}},
+        'required': ['props', 'appearances']}
+    out = gemini_json(key, prompt, schema, temperature=0.4, thinking='low', timeout=180, max_tokens=4000 + 120 * len(scenes))
+    props, seen = [], set()
+    for p in (out.get('props') or [])[:3]:
+        pid = _slug(p.get('id'), f'prop{len(props) + 1}')
+        if pid in seen:
+            continue
+        seen.add(pid)
+        props.append({'id': pid, 'name': str(p.get('name') or pid)[:60], 'description': str(p.get('description') or '')[:600],
+                      'size': p.get('size') if p.get('size') in PROP_SIZES else 'medium', 'builds': bool(p.get('builds')), 'svg': ''})
+    builds = {p['id']: p['builds'] for p in props}
+    loc_spots = {l.get('id'): [s.get('id') for s in l.get('spots', [])] for l in locations}
+    per_scene = {}
+    for a in out.get('appearances') or []:
+        try:
+            i = int(a.get('scene'))
+        except (TypeError, ValueError):
+            continue
+        pid = _slug(a.get('prop'))
+        if pid not in builds or not (0 <= i < len(scenes)):
+            continue
+        spots = loc_spots.get(scenes[i].get('location')) or []
+        spot = a.get('spot') if a.get('spot') in spots else (spots[len(spots) // 2] if spots else '')
+        try:
+            prog = float(a.get('progress') or 0)
+        except (TypeError, ValueError):
+            prog = 0.0
+        prog = 1.0 if not builds[pid] else min(1.0, max(0.0, prog))
+        per_scene.setdefault(i, {})[pid] = {'id': pid, 'spot': spot, 'progress': round(prog, 2)}
+    # once placed, a prop stays visible in later scenes at the same location until the plot moves it elsewhere
+    for pid in builds:
+        last = None
+        for i, sc in enumerate(scenes):
+            e = per_scene.get(i, {}).get(pid)
+            if e:
+                last = (sc.get('location'), e)
+            elif last and sc.get('location') == last[0]:
+                per_scene.setdefault(i, {})[pid] = dict(last[1])
+    # progress never goes backwards for things being built
+    last = {}
+    for i in sorted(per_scene):
+        for pid, e in per_scene[i].items():
+            if builds[pid]:
+                e['progress'] = max(e['progress'], last.get(pid, 0.0))
+                last[pid] = e['progress']
+    described = {_slug(x.get('id'), ''): x for x in (out.get('items') or []) if isinstance(x, dict)}
+    items = [{'id': cid, 'name': str((described.get(cid) or {}).get('name') or cid)[:60],
+              'description': str((described.get(cid) or {}).get('description') or cid.replace('_', ' '))[:600], 'svg': ''}
+             for cid in custom_ids]
+    return {'props': props, 'items': items, 'scenes': [{'index': i, 'props': list(v.values())} for i, v in sorted(per_scene.items())]}, 200
+
+
+def item_svg(d, key):
+    """Draw a hand-held story object (amber, kite, magnifying glass...) in the same frame as the stock items:
+    centred on the grip point (0,0), in character units where a character is ~280 tall."""
+    it = d.get('item') or {}
+    desc = (it.get('description') or it.get('name') or '').strip()
+    if not desc:
+        return {'error': 'ของยังไม่มีคำอธิบาย'}, 400
+    feedback = (d.get('feedback') or '').strip()
+    style = d.get('style') if d.get('style') in CHAR_STYLES else 'stick'
+    outline = '#5a3a2e' if style == 'chibi' else '#222'
+    prompt = f"""You draw ONE hand-held object for a 2D cartoon animation as SVG code.
+Object: {it.get('name', '')} — {desc}
+{('Change request: ' + feedback) if feedback else ''}
+Rules:
+- Root exactly: <svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -60 120 120">
+- The point (0,0) is where the character's hand grips it. Draw the object around that point at hand-held size:
+  small things (a stone, a coin, a gem) about 30-40 units wide centred on (0,0); long things (a stick, a magnifying glass)
+  up to 100 units with the handle at (0,0). A kite: the kite body up-right of (0,0) with its string running down to (0,0).
+- Flat bright colours, outline {outline} stroke-width 3, round joins, one small highlight. Slight 3/4 view for objects with depth.
+- No text, no hands, no people, no background. Do not use ids, gradients or defs.
+- Use only path, circle, ellipse, rect, line, polyline, polygon, g.
+Reply with the raw SVG code only, starting with <svg and ending with </svg>."""
+    for _ in range(3):
+        out = gemini_json(key, prompt, None, temperature=0.6, timeout=180, raw=True, task='draw')
+        svg = clean_svg(out.get('text', ''))
+        m = re.search(r'<svg[^>]*>([\s\S]*)</svg>', svg or '', re.I)
+        inner = (m.group(1) if m else '').strip()
+        if inner and inner.count('<') >= 2:
+            return {'svg': inner}, 200
+    return {'error': 'AI วาดของไม่สำเร็จ ลองใหม่อีกครั้ง'}, 502
+
+
+def prop_svg(d, key):
+    p = d.get('prop') or {}
+    desc = (p.get('description') or '').strip()
+    if not desc:
+        return {'error': 'ของยังไม่มีคำอธิบาย'}, 400
+    builds = bool(p.get('builds'))
+    feedback = (d.get('feedback') or '').strip()
+    style = d.get('style') if d.get('style') in CHAR_STYLES else 'stick'
+    look = ('warm cute children\'s storybook cartoon with soft brown outlines (#5a3a2e, stroke-width 3-4, round joins) and cheerful pastel colours'
+            if style == 'chibi'
+            else 'layered Paper Cutout craft object with NO black outlines, subtle offset paper shadows, stitched dashed accents, and warm earthy craft colours'
+            if style == 'paper'
+            else 'bold flat cartoon like a popular stick-figure YouTube animation: flat bright fills, thick dark outlines (#222, stroke-width 5-7, round joins), a few simple highlights')
+    order = ('They are revealed one by one as the characters BUILD it, so number them in a believable build order '
+             '(e.g. a skeleton: display stand / feet, legs, hips + spine, ribs, neck, skull, tail, arms; a house: foundation, walls, '
+             'door, windows, roof). Each part must look fine on its own while the later parts are still missing.') if builds else 'Number them from back to front.'
+    source = f' (from the story "{str(d.get("source_work"))[:100]}")' if d.get('source_work') else ''
+    prompt = f'''You draw a single story object for a 2D cartoon animation as SVG code.
+Object: {p.get('name', '')} — {desc}
+{('Change request: ' + feedback) if feedback else ''}
+Style: {look}{source}.
+Rules:
+- Root: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 W H"> — choose W and H (each 200-800) to fit the object's real proportions
+  (a dinosaur skeleton is wide, a statue is tall). The object stands on the ground: its lowest point touches y=H exactly, centred on x=W/2.
+- Side view, the object only: NO background, NO sky, NO floor, NO text, NO people.
+- Split the drawing into 6-14 top-level groups <g data-part="1"> ... <g data-part="N"> that together make the whole object.
+  {order}
+- Use only path, circle, ellipse, rect, line, polyline, polygon, g, defs, linearGradient, radialGradient, stop. No text, images, scripts or styles.
+Reply with the raw SVG code only, starting with <svg and ending with </svg> — no JSON, no markdown, no explanation.'''
+    for _ in range(3):
+        out = gemini_json(key, prompt, None, temperature=0.7, timeout=180, thinking=2048, raw=True, task='draw')
+        svg = clean_svg(out.get('text', ''))
+        if svg and 'data-part' in svg and svg.count('<') >= 8:
+            return {'svg': svg}, 200
+    return {'error': 'AI วาดของไม่สำเร็จ ลองใหม่อีกครั้ง'}, 502
+
+
+def _props_line(s):
+    ps = s.get('story_props') or []
+    if not ps:
+        return ''
+    out = []
+    for p in ps:
+        line = f'{p.get("name") or p.get("id")} อยู่ที่จุด {p.get("spot")}'
+        a, b = float(p.get('from', 0) or 0), float(p.get('progress', 1) or 0)
+        if p.get('builds') and b > a:
+            line += f' (ถูกประกอบ/สร้างจาก {round(a * 100)}% เป็น {round(b * 100)}% ในฉากนี้ — ตัวละครที่ทำงานต้อง work_at จุด {p.get("spot")})'
+        out.append(line)
+    return '\n  ของสำคัญบนเวที: ' + '; '.join(out)
+
+
 def background_svg(d, key):
     setting = (d.get('setting') or '').strip()
     if not setting:
@@ -798,7 +1230,7 @@ unless the new location really contains them:
 Reply with the raw SVG code only, starting with <svg and ending with </svg> — no JSON, no markdown, no explanation.'''
     svg = ''
     for _ in range(2):  # replies are sometimes cut off before </svg>; one retry fixes almost all of them
-        out = gemini_json(key, prompt, None, temperature=0.8, timeout=180, thinking=2048, raw=True)
+        out = gemini_json(key, prompt, None, temperature=0.8, timeout=180, thinking=2048, raw=True, task='draw')
         svg = clean_svg(out.get('text', ''))
         if svg and svg.count('<') >= 15:
             return {'svg': svg}, 200
@@ -820,7 +1252,12 @@ def background_image(d, key, assets_dir: Path):
     if not setting:
         return {'error': 'ฉากยังไม่มีคำบรรยายสถานที่'}, 400
     aspect = '16:9' if d.get('aspect') == '16:9' else '9:16'
-    style = (d.get('art_style') or '').strip()
+    default_bg = ('warm cute children\'s picture-book watercolor and soft flat illustration, pastel palette, cozy storybook lighting'
+                  if d.get('char_style') == 'chibi'
+                  else 'layered paper cutout diorama illustration, textured craft paper layers with soft drop shadows, warm earthy palette'
+                  if d.get('char_style') == 'paper'
+                  else 'clean flat cartoon storybook illustration, bright appealing colours, warm simple lighting')
+    style = (d.get('art_style') or default_bg).strip()
     prompt = (f'Background plate for a 2D cartoon animation, {aspect} frame. Scene: {setting}. '
               f'Style: richly detailed hand-painted storybook cartoon illustration, warm cinematic lighting, '
               f'vibrant colors, clean shapes, depth with foreground and background layers{", " + style if style else ""}. '

@@ -1,5 +1,6 @@
 """Animation Studio: reusable library (characters, locations), captions, export extras and AI status."""
 import base64, json, re, threading, time
+import gemini_bridge
 from pathlib import Path
 
 _LOCK = threading.Lock()
@@ -69,7 +70,7 @@ def caption(d, key, gemini_json):
     hook = (d.get('hook') or '').strip()
     story = (d.get('story') or '').strip()[:2500]
     fallback_tags = ['#แอนิเมชัน', '#เรื่องเล่า', '#สาระน่ารู้', '#คลิปสั้น', '#fyp', '#animation', '#storytime']
-    if key:
+    if key or gemini_bridge.wants('script'):
         prompt = f'''เขียนแคปชันโพสต์ TikTok / Reels / YouTube Shorts ภาษาไทยสำหรับคลิปแอนิเมชันนี้
 ชื่อเรื่อง: {title}
 ฮุก: {hook}

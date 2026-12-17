@@ -160,7 +160,7 @@ def stage_backend(staging_entry: Path):
     from cryptography.fernet import Fernet
 
     # Copy anim helper modules into staging so PyInstaller bundles them
-    anim_modules = ['anim_studio.py', 'anim_export.py', 'anim_library.py', 'anim_examples.py']
+    anim_modules = ['anim_studio.py', 'anim_export.py', 'anim_library.py', 'anim_examples.py', 'gemini_bridge.py', 'openrouter_api.py']
     for m in anim_modules:
         m_path = ROOT / m
         if m_path.is_file():
@@ -217,6 +217,8 @@ try:
     import anim_export
     import anim_library
     import anim_examples
+    import openrouter_api
+    import gemini_bridge
 except ImportError:
     pass
 
@@ -285,6 +287,8 @@ def build_exe(staging_web: Path, staging_entry: Path):
         "--hidden-import", "anim_export",
         "--hidden-import", "anim_library",
         "--hidden-import", "anim_examples",
+        "--hidden-import", "openrouter_api",
+        "--hidden-import", "gemini_bridge",
         "--exclude-module", "google.genai.tests",
         str(staging_entry)
     ]
@@ -335,6 +339,10 @@ def main():
         stage_frontend(staging_web, use_node)
         stage_backend(staging_entry)
         build_exe(staging_web, staging_entry)
+        # Chrome extension (Gemini web connector) ships next to the exe for "Load unpacked"
+        if (ROOT / 'extension').is_dir():
+            shutil.copytree(ROOT / 'extension', DIST_DIR / 'extension', dirs_exist_ok=True)
+            print("  [+] คัดลอก Extension ไปที่ dist/extension")
     finally:
         cleanup()
 

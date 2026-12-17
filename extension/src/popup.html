@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 13px/1.5 system-ui, "Segoe UI", Tahoma, sans-serif; margin: 0; padding: 14px 16px; width: 280px; color: #1f2430; background: #fff; }
+  h1 { font-size: 14px; margin: 0 0 10px; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid #eef0f4; }
+  .row span:first-child { color: #6b7280; }
+  .ok { color: #15803d; font-weight: 600; }
+  .bad { color: #b91c1c; font-weight: 600; }
+  .note { color: #6b7280; font-size: 12px; margin-top: 10px; }
+</style>
+</head>
+<body>
+  <h1>Make VSO Gemini Connector</h1>
+  <div class="row"><span>Make VSO</span><span id="app">กำลังตรวจ…</span></div>
+  <div class="row"><span>แท็บ Gemini</span><span id="tab">—</span></div>
+  <div class="row"><span>ล็อกอิน</span><span id="login">—</span></div>
+  <div class="row"><span>โมเดลในแท็บ</span><span id="model">—</span></div>
+  <div class="note" id="note"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

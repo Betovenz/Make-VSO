@@ -3,7 +3,8 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Kanit:wght@300;400;500;600;700;800;900&family=Prompt:wght@300;400;500;600;700;800;900&family=Sarabun:wght@300;400;500;600;700;800&family=Mitr:wght@400;500;600&family=Chakra+Petch:wght@400;500;600;700;800&family=Pridi:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css?v=20261110headsubfix">
-  <link rel="stylesheet" href="/anim-studio.css?v=20261116j">
+  <link rel="stylesheet" href="/anim-studio.css?v=20261116p">
+  <link rel="stylesheet" href="/ai-routing.css?v=20261117a">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -143,19 +144,29 @@
             <span class="badge-tag tag-emerald">STUDIO &amp; LIVE</span>
           </label>
           <select id="vdo-voice-select" class="voice-select voice-select-main">
-            <optgroup label="Google Voice &amp; AI (เสียงพากย์ Google • แนะนำ)">
-              <option value="Google-Thai">Google Thai Voice (เสียง Google ภาษาไทยแท้ • ไร้โควตา 100% • แนะนำ)</option>
-              <option value="Puck" selected>Puck (ชาย: กระฉับกระเฉง มีพลัง ครีเอเตอร์สายเทค • Google AI)</option>
-              <option value="Kore">Kore (หญิง: สุภาพ ชัดเจน เป็นกันเอง • Google AI)</option>
-              <option value="Aoede">Aoede (หญิง: สดใส เล่าเรื่อง Storyteller • Google AI)</option>
-              <option value="Fenrir">Fenrir (ชาย: หนักแน่น ฉะฉาน ทรงพลัง • Google AI)</option>
-              <option value="Charon">Charon (ชาย: ทุ้มลึก สุขุม บรรยายสารคดี • Google AI)</option>
+            <optgroup label="Google AI Live Voice (ต้องมี Gemini API Key)">
+              <option value="Puck" selected>✨ Puck (Google AI • ชาย • สดใส มีพลัง • แนะนำ)</option>
+              <option value="Aoede">✨ Aoede (Google AI • หญิง • สดใส มีเสน่ห์)</option>
+              <option value="Kore">✨ Kore (Google AI • หญิง • นุ่มนวล ชัดเจน)</option>
+              <option value="Fenrir">⚡ Fenrir (Google AI • ชาย • หนักแน่น ทรงพลัง)</option>
+              <option value="Charon">☕ Charon (Google AI • ชาย • ทุ้มลึก สุขุม)</option>
             </optgroup>
-            <optgroup label="Microsoft Edge Neural (เสียงธรรมชาติระดับสตูดิโอ • ไร้โควตา 100% แนะนำสำหรับคลิปยาว)">
-              <option value="th-TH-NiwatNeural">คุณนิวัฒน์ (ชาย: เสียงฉะฉาน คมชัด พูดเร็ว สไตล์ครีเอเตอร์/ผู้ประกาศ)</option>
-              <option value="th-TH-PremwadeeNeural">คุณเปรมวดี (หญิง: เสียงนุ่มนวล สดใส ไพเราะ ชัดเจน)</option>
-              <option value="en-US-JennyNeural">Jenny (English US: Clear & Natural)</option>
-              <option value="en-US-GuyNeural">Guy (English US: Confident & Energetic)</option>
+            <optgroup label="เสียงพากย์ไทยฟรี 100% (ไร้โควตา • Edge TTS &amp; Google Thai)">
+              <option value="th-TH-NiwatNeural">🎙️ คุณนิวัฒน์ (ชาย • นุ่มลึก • Edge TTS) (ฟรี)</option>
+              <option value="th-TH-PremwadeeNeural">🎙️ คุณเปรมวดี (หญิง • ชัดเจน • Edge TTS) (ฟรี)</option>
+              <option value="Google-Thai">🔊 Google Thai (หญิง • เสียงพื้นฐาน) (ฟรี)</option>
+            </optgroup>
+            <optgroup label="เสียงพากย์ Multilingual ฟรี (พูดไทยได้ • Edge AI Multilingual)">
+              <option value="en-US-AndrewMultilingualNeural">🎬 Andrew • ชาย • อบอุ่น เป็นธรรมชาติ (Edge Multilingual) (ฟรี)</option>
+              <option value="en-US-BrianMultilingualNeural">🎬 Brian • ชาย • สุขุม ทุ้มนุ่ม (Edge Multilingual) (ฟรี)</option>
+              <option value="en-AU-WilliamMultilingualNeural">🎬 William • ชาย • ชัดเจน มืออาชีพ (Edge Multilingual) (ฟรี)</option>
+              <option value="en-US-AvaMultilingualNeural">🎬 Ava • หญิง • สดใส น่าฟัง (Edge Multilingual) (ฟรี)</option>
+              <option value="en-US-EmmaMultilingualNeural">🎬 Emma • หญิง • นุ่มนวล เป็นกันเอง (Edge Multilingual) (ฟรี)</option>
+              <option value="fr-FR-VivienneMultilingualNeural">🎬 Vivienne • หญิง • หรูหรา ชวนฟัง (Edge Multilingual) (ฟรี)</option>
+            </optgroup>
+            <optgroup label="English Only (เสียงภาษาอังกฤษ)">
+              <option value="en-US-JennyNeural">🌐 Jenny (English US: Clear &amp; Natural) (ฟรี)</option>
+              <option value="en-US-GuyNeural">🌐 Guy (English US: Confident &amp; Energetic) (ฟรี)</option>
             </optgroup>
           </select>
         </div>
@@ -1198,15 +1209,10 @@
           <option value="why">ทำไม…ถึง…?</option><option value="legend">ตำนาน / ประวัติศาสตร์ย่อ</option><option value="twist_comedy">ตลกหักมุม</option><option value="life_lesson">บทเรียนชีวิต</option>
         </select></label>
         <label class="an-check an-gap"><input type="checkbox" id="an-keep-cast"> ใช้ตัวละครและสถานที่ที่มีในโปรเจกต์นี้ (ตัวละครประจำช่อง / ตอนต่อไปของซีรีส์)</label>
-        <label class="field an-gap"><span class="field-label">สไตล์ภาพ</span><select id="an-art">
-          <option value="stick figure การ์ตูน หัวกลมขาว ใส่ชุดตามบทบาท ฉากหลังภาพวาดละเอียดแบบ storybook">Stick figure + ฉากหลังภาพวาดละเอียด</option>
-          <option value="stick figure การ์ตูน ฉากหลังมืดลึกลับ แสงเทียน โทนอบอุ่น">Stick figure + ฉากลึกลับโทนอบอุ่น</option>
-          <option value="stick figure การ์ตูน ฉากหลังแบบเวกเตอร์ flat สีพาสเทล">Stick figure + ฉาก flat พาสเทล</option>
-        </select></label>
         <label class="field an-gap"><span class="field-label">สไตล์ตัวละคร</span><select id="an-char-style">
-          <option value="stick">Stick figure ใส่ชุด (หัวกลมขาว)</option>
-          <option value="flat">Flat vector คนจริง (สีผิว ทรงผม)</option><option value="doodle">Doodle ลายเส้นมือ (ขาวดำ)</option>
-          <option value="animal">สัตว์ / มาสคอต</option>
+          <option value="stick" selected>Stick ใส่ชุดหัวกลมขาว</option>
+          <option value="chibi">Chibi Storybook</option>
+          <option value="paper">Paper Cutout</option>
         </select></label>
         <div class="an-hook-row an-gap"><label class="field"><span class="field-label">ข้อความฮุก 2 วินาทีแรก (AI คิดให้ แก้ได้)</span><input id="an-hook-text" class="single-input" placeholder="เช่น ถ้าคุณต้องตีดาบให้พระราชาใน 1 วัน?"></label><label class="an-check"><input type="checkbox" id="an-hook-on" checked> แสดงฮุก</label></div>
         <div class="panel-footer"><span class="helper"><span>✦</span> สร้างด้วย Google Gemini</span><button class="primary-button" id="an-gen-story">ให้ AI คิดบท <span>→</span></button></div>
@@ -1217,6 +1223,10 @@
         <div class="panel-head"><div><span class="section-kicker">02 — ตัวละคร</span><h2>โค้ดตัวละคร</h2><p>AI เขียนโค้ด SVG ของตัวละครแต่ละตัว ทุกชิ้นส่วนขยับได้ (หัว แขน ขา ตา ปาก)</p></div><div class="an-row"><button class="outline-button" id="an-lib-chars">＋ จากคลัง</button><button class="outline-button" id="an-gen-chars">สร้างตัวละครทั้งหมด</button></div></div>
         <div class="an-picker hidden" id="an-lib-char-picker"></div>
         <div class="an-chars" id="an-chars"><div class="an-empty">ยังไม่มีตัวละคร — เริ่มจากขั้นที่ 01</div></div>
+        <div class="an-subhead"><div><b>ของสำคัญในเรื่อง</b><span>สิ่งที่คนดูต้องเห็นบนจอ เช่น โครงกระดูกที่ค่อยๆ ประกอบ ยานที่กำลังสร้าง ต้นไม้ที่โตขึ้น</span></div><div class="an-row"><button class="outline-button" id="an-scan-props">สแกนของสำคัญใหม่</button><button class="outline-button" id="an-gen-props">วาดใหม่ทั้งหมด</button></div></div>
+        <div class="an-chars" id="an-props"><div class="an-empty">ยังไม่มี</div></div>
+        <div class="an-subhead"><div><b>ของถือที่วาดเฉพาะเรื่อง</b><span>ของในมือที่ไม่มีในคลังสำเร็จรูป เช่น ก้อนอำพัน ว่าว แว่นขยาย — AI วาดให้ตรงกับคำพากย์ แทนการใช้ของใกล้เคียง</span></div><div class="an-row"><button class="outline-button" id="an-gen-items">วาดใหม่ทั้งหมด</button></div></div>
+        <div class="an-chars" id="an-items"><div class="an-empty">ยังไม่มี</div></div>
       </section>
 
       <!-- STEP 3 + 4 -->
@@ -1225,14 +1235,20 @@
         <div class="an-picker hidden" id="an-lib-loc-picker"></div>
         <div class="an-bulk">
           <label class="field"><span class="field-label">เสียงพากย์</span><select id="an-voice">
-            <option value="th-TH-PremwadeeNeural">Premwadee (หญิง · Edge)</option>
-            <option value="th-TH-NiwatNeural">Niwat (ชาย · Edge)</option>
-            <option value="Google-Thai">Google Thai Voice</option>
-            <option value="Puck">Puck (Google AI)</option>
-            <option value="Kore">Kore (Google AI)</option>
-            <option value="Charon">Charon (Google AI)</option>
-            <option value="Aoede">Aoede (Google AI)</option>
-            <option value="Fenrir">Fenrir (Google AI)</option>
+            <option value="Puck">✨ Puck (Google AI • ชาย)</option>
+            <option value="Aoede">✨ Aoede (Google AI • หญิง)</option>
+            <option value="Kore">✨ Kore (Google AI • หญิง)</option>
+            <option value="Fenrir">⚡ Fenrir (Google AI • ชาย)</option>
+            <option value="Charon">☕ Charon (Google AI • ชาย)</option>
+            <option value="th-TH-NiwatNeural">🎙️ คุณนิวัฒน์ (ชาย · Edge TTS) (ฟรี)</option>
+            <option value="th-TH-PremwadeeNeural" selected>🎙️ คุณเปรมวดี (หญิง · Edge TTS) (ฟรี)</option>
+            <option value="Google-Thai">🔊 Google Thai (หญิง) (ฟรี)</option>
+            <option value="en-US-AndrewMultilingualNeural">🎬 Andrew (ชาย · Edge Multilingual) (ฟรี)</option>
+            <option value="en-US-BrianMultilingualNeural">🎬 Brian (ชาย · Edge Multilingual) (ฟรี)</option>
+            <option value="en-AU-WilliamMultilingualNeural">🎬 William (ชาย · Edge Multilingual) (ฟรี)</option>
+            <option value="en-US-AvaMultilingualNeural">🎬 Ava (หญิง · Edge Multilingual) (ฟรี)</option>
+            <option value="en-US-EmmaMultilingualNeural">🎬 Emma (หญิง · Edge Multilingual) (ฟรี)</option>
+            <option value="fr-FR-VivienneMultilingualNeural">🎬 Vivienne (หญิง · Edge Multilingual) (ฟรี)</option>
           </select></label>
           <label class="field"><span class="field-label">โทนเสียง</span><select id="an-tone">
             <option value="storyteller">เล่าเรื่อง เพลิน</option><option value="fun_story">สนุก ชวนติดตาม</option><option value="comedy">ตลก กวนๆ</option><option value="informative">มีสาระ</option><option value="horror">ลึกลับ</option><option value="fast_crisp">เร็ว ฉะฉาน</option>
@@ -1247,6 +1263,7 @@
           <button class="outline-button" id="an-gen-voice">① สร้างเสียง + ซับทุกฉาก</button>
           <button class="outline-button" id="an-gen-motion">② คิดท่าทางทุกฉาก</button>
           <button class="outline-button" id="an-gen-bg">③ วาดฉากหลังทุกฉาก</button>
+          <button class="outline-button" id="an-check-all" title="ตรวจทุกฉากแล้วให้ AI แก้ฉากที่มี ⚠">✓ ตรวจสอบทั้งหมด</button>
           <button class="primary-button" id="an-gen-all">ทำทั้งหมดอัตโนมัติ</button>
         </div>
         <div class="an-progress hidden" id="an-progress"><div class="an-progress-text" id="an-progress-text"></div><div class="an-progress-bar"><i id="an-progress-fill"></i></div><button class="quiet-button" id="an-cancel">หยุด</button></div>
@@ -1288,11 +1305,12 @@
   </div>
 </section>
 
-<section class="view hidden" id="view-settings"><div class="page-heading"><div><div class="eyebrow">การเชื่อมต่อ</div><h1>ตั้งค่า <em>Google AI และ Pixabay</em></h1><p>ตั้งค่า API key สำหรับสร้างสคริปและค้นหารูป/วิดีโอ</p></div></div><div class="settings-layout"><div class="panel settings-panel"><span class="section-kicker">AI & MEDIA</span><h2>เชื่อมต่อบริการ</h2><p>API key จะเก็บไว้ในไฟล์เฉพาะในเครื่องของคุณ</p><div class="key-field"><label for="key-gemini">Google Gemini API key <a href="https://aistudio.google.com/app/apikey" target="_blank">รับ API key ↗</a></label><input id="key-gemini" type="password" placeholder="วาง Gemini API key ที่นี่"><small>ใช้สำหรับสร้างสคริปภาษาไทยด้วย Google AI</small></div><div class="key-field"><label for="key-pixabay">Pixabay API key <a href="https://pixabay.com/api/docs/" target="_blank">รับ API key / เอกสาร ↗</a></label><input id="key-pixabay" type="password" placeholder="วาง Pixabay API key ที่นี่"><small>ใช้ค้นหารูปภาพและวิดีโอจากคลัง Pixabay แล้วนำเข้าสื่อไว้ในโปรเจกต์</small></div><div class="panel-footer"><span class="helper" id="settings-status">ยังไม่ได้บันทึกการตั้งค่า</span><button class="primary-button" id="save-settings">บันทึกการตั้งค่า <span>→</span></button></div></div><div class="info-card"><span>🔒</span><h3>เก็บข้อมูลไว้ในเครื่อง</h3><p>API key จะถูกเขียนลงไฟล์ .env ในโฟลเดอร์โปรเจกต์ และไม่แสดงกลับบนหน้าจอหลังบันทึก</p><p><b>Pixabay API</b> รองรับทั้งการค้นรูปภาพและค้นหาวิดีโอ</p></div></div></section>
+<section class="view hidden" id="view-settings"><div class="page-heading"><div><div class="eyebrow">การเชื่อมต่อ</div><h1>ตั้งค่า <em>Google AI, OpenRouter และ Pixabay</em></h1><p>ตั้งค่า API key สำหรับสร้างสคริปและค้นหารูป/วิดีโอ</p></div></div><div class="settings-layout"><div class="panel settings-panel"><span class="section-kicker">AI & MEDIA</span><h2>เชื่อมต่อบริการ</h2><p>API key จะเก็บไว้ในไฟล์เฉพาะในเครื่องของคุณ</p><div class="key-field"><label for="key-gemini">Google Gemini API key <a href="https://aistudio.google.com/app/apikey" target="_blank">รับ API key ↗</a></label><input id="key-gemini" type="password" placeholder="วาง Gemini API key ที่นี่"><small>ใช้สำหรับสร้างสคริปภาษาไทย และเสียง Google AI (Puck, Aoede, Kore, Fenrir, Charon)</small></div><div class="key-field"><label for="key-openrouter">OpenRouter API key (โมเดลฟรี 15+ ตัว) <a href="https://openrouter.ai/keys" target="_blank">รับ API key ฟรี ↗</a></label><input id="key-openrouter" type="password" placeholder="วาง OpenRouter API key (sk-or-v1-...) ที่นี่"><small>ใช้รันโมเดลฟรีทั้งหมดของ OpenRouter ฟรี 100% (Gemma 4, NVIDIA Nemotron 3 Ultra, ERNIE 5.5, Ling 3.2 ฯลฯ) และช่วยสำรองอัตโนมัติเมื่อ Gemini โควตาเต็ม</small></div><div class="key-field"><label for="openrouter-model">โมเดลฟรี OpenRouter <button type="button" id="btn-refresh-openrouter" class="an-mini" style="margin-left:8px;vertical-align:middle;">🔄 ดึงโมเดลฟรีล่าสุด</button></label><select id="openrouter-model" class="voice-select" style="width:100%;padding:10px 12px;border-radius:10px;"><option value="openrouter/free">Free Models Router (สุ่มโมเดลฟรีที่ดีที่สุดอัตโนมัติ • แนะนำ)</option><option value="google/gemma-4-31b-it:free">Google: Gemma 4 31B (free)</option><option value="google/gemma-4-26b-a4b-it:free">Google: Gemma 4 26B A4B (free)</option><option value="nvidia/nemotron-3-ultra-550b-a55b:free">NVIDIA: Nemotron 3 Ultra 550B (free)</option><option value="nvidia/nemotron-3.5-super-vl:free">NVIDIA: Nemotron 3.5 Super VL (free)</option><option value="nvidia/nemotron-3.5-lightning:free">NVIDIA: Nemotron 3.5 Lightning (free)</option><option value="nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free">NVIDIA: Nemotron 3 Nano Omni 30B (free)</option><option value="inclusionai/ling-3.2-flash:free">inclusionAI: Ling 3.2 Flash (free)</option><option value="baidu/ernie-5.5-flash-preview:free">Baidu: ERNIE-5.5-Flash-Preview (free)</option><option value="thinkingmachines/inkling-2-small:free">Thinking Machines: Inkling 2 Small (free)</option><option value="liquid/lfm-3-1.7b:free">LiquidAI: LFM3-1.7B (free)</option><option value="particle-ai/particle-1:free">Particle AI: Particle-1 (free)</option><option value="recursive/flint-v1.0:free">Recursive: Flint (free)</option><option value="dots-studio/dots-3-note-preview:free">Dots Studio: Dots3-Note Preview (free)</option><option value="cohere/north-mini-code:free">Cohere: North Mini Code (free)</option></select><small id="openrouter-model-count">รวมโมเดลฟรีทั้งหมดจาก OpenRouter (หากตัวที่เลือกติด Rate Limit ระบบจะสลับตัวฟรีอื่นให้อัตโนมัติ)</small></div><div class="key-field"><label for="ai-provider">ลำดับการใช้ AI สำหรับเขียนบท/ซับ/แอนิเมชัน</label><select id="ai-provider" class="voice-select" style="width:100%;padding:10px 12px;border-radius:10px;"><option value="auto">อัตโนมัติ: ใช้ Gemini ก่อน (ถ้าไม่มี Key หรือโควตาเต็มสลับไป OpenRouter ฟรี)</option><option value="openrouter_first">ใช้ OpenRouter (ฟรี) เป็นหลัก ประหยัดโควตา Gemini</option><option value="openrouter_only">ใช้เฉพาะ OpenRouter (ฟรี)</option><option value="gemini_only">ใช้เฉพาะ Google Gemini</option></select><small>เลือกได้ว่าต้องการให้ระบบใช้ OpenRouter ฟรีเป็นตัวหลัก หรือใช้สำรองเมื่อ Gemini เต็ม</small></div><div class="key-field"><label for="key-pixabay">Pixabay API key <a href="https://pixabay.com/api/docs/" target="_blank">รับ API key / เอกสาร ↗</a></label><input id="key-pixabay" type="password" placeholder="วาง Pixabay API key ที่นี่"><small>ใช้ค้นหารูปภาพและวิดีโอจากคลัง Pixabay แล้วนำเข้าสื่อไว้ในโปรเจกต์</small></div><div class="panel-footer"><span class="helper" id="settings-status">ยังไม่ได้บันทึกการตั้งค่า</span><button class="primary-button" id="save-settings">บันทึกการตั้งค่า <span>→</span></button></div></div><div class="info-card"><span>🔒</span><h3>เก็บข้อมูลไว้ในเครื่อง</h3><p>API key จะถูกเขียนลงไฟล์ .env ในโฟลเดอร์โปรเจกต์ และไม่แสดงกลับบนหน้าจอหลังบันทึก</p><p><b>Pixabay API</b> รองรับทั้งการค้นรูปภาพและค้นหาวิดีโอ</p></div><div class="panel settings-panel air-panel" id="ai-routing-panel"><span class="section-kicker">AI ROUTING</span><h2>ให้ API ทำหน้าที่อะไรบ้าง</h2><p>งานที่ไม่ได้เลือกให้ API ทำ จะส่งผ่าน Extension ไปให้ Gemini เว็บ (แท็บ gemini.google.com ที่ล็อกอินอยู่) แทน ประหยัดโควตา API</p><div class="air-presets" role="radiogroup" aria-label="รูปแบบการใช้ API"><label class="air-preset"><input type="radio" name="air-preset" value="all"><span><b>ใช้ API ทำทุกอย่าง</b><small>เสียง ซับ เขียนเรื่อง และวาดตัวละคร ใช้ API ทั้งหมด</small></span></label><label class="air-preset"><input type="radio" name="air-preset" value="voice_sub"><span><b>ใช้ API ทำเสียงและซับ</b><small>เขียนเรื่องและวาดตัวละครส่งให้ Gemini เว็บผ่าน Extension</small></span></label><label class="air-preset"><input type="radio" name="air-preset" value="custom"><span><b>กำหนดเอง</b><small>เลือกทีละงานด้านล่าง</small></span></label></div><div class="air-tasks"><label class="air-task is-locked"><input type="checkbox" checked disabled><span><b>เสียงพากย์ (TTS)</b><small>ใช้ API เสมอ — Gemini เว็บสร้างเสียงไม่ได้</small></span></label><label class="air-task is-locked"><input type="checkbox" checked disabled><span><b>ภาพฉากหลังแบบวาดสี</b><small>ใช้ API เสมอ (โมเดลภาพ)</small></span></label><label class="air-task"><input type="checkbox" data-air-task="subtitle"><span><b>ซับไตเติลและจัดบทพากย์</b><small>แปลงบทความเป็นบทพูด + ซับ 2 บรรทัด</small></span></label><label class="air-task"><input type="checkbox" data-air-task="script"><span><b>เขียนเรื่อง บท และแฮชแท็ก</b><small>สคริปต์วิดีโอ เรื่องแอนิเมชัน ท่าทางตัวละคร แคปชัน Remix</small></span></label><label class="air-task"><input type="checkbox" data-air-task="draw"><span><b>วาดตัวละคร ของ และฉาก (SVG)</b><small>คำตอบยาว ระบบขอส่วนที่เหลือต่อให้เองถ้าถูกตัด</small></span></label></div><label class="air-switch"><input type="checkbox" id="air-extension"><span class="air-switch-track" aria-hidden="true"></span><span><b>เปิดใช้งาน Extension (Gemini เว็บ)</b><small>ปิดไว้ = ทุกงานใช้ API ตามเดิม</small></span></label><div class="air-model"><label for="air-model">โมเดลของ Gemini เว็บ</label><div class="air-model-row"><select id="air-model"><option value="">ค่าเริ่มต้นของบัญชี (ตามที่ Gemini เลือกให้)</option><option value="pro">Pro — คิดละเอียด เหมาะกับเขียนเรื่องและวาด SVG</option><option value="custom">กำหนดรหัสโมเดลเอง…</option></select><input id="air-model-id" type="text" placeholder="รหัส 16 หลัก เช่น e6fa609c3fa255c0" maxlength="32" spellcheck="false" hidden></div><small>Gemini เว็บเลือกโมเดลจากรหัสใน header ของคำขอ ถ้า Google เปลี่ยนรหัส ให้จับ HAR ตอนสลับโมเดลแล้วใส่รหัสใหม่ที่ "กำหนดเอง"</small></div><div class="air-status" id="air-status" aria-live="polite">กำลังตรวจสถานะ Extension…</div><details class="air-help"><summary>วิธีติดตั้ง Extension</summary><ol><li>เปิด Chrome ไปที่ <code>chrome://extensions</code> แล้วเปิด Developer mode</li><li>กด Load unpacked แล้วเลือกโฟลเดอร์ <code>extension</code> ในโฟลเดอร์โปรแกรม Make VSO</li><li>ล็อกอิน gemini.google.com ใน Chrome เดียวกัน (Extension จะเปิดแท็บให้เองเมื่อมีงาน)</li></ol><p>ถ้า Extension ใช้ไม่ได้และมี API key ระบบจะสลับไปใช้ API ให้อัตโนมัติ · ทุกงานจะเปิดแชทใหม่ในประวัติ Gemini ของคุณ</p></details><div class="panel-footer"><span class="helper" id="air-save-status">เปลี่ยนแล้วบันทึกทันที</span></div></div></div></section>
 </main></div>
 <div class="toast" id="toast"></div>
 <script src="/app.js?v=20261110headsubfix"></script>
-<script src="/anim-audio.js?v=20261116k"></script>
-<script src="/anim-studio.js?v=20261116k"></script>
+<script src="/anim-audio.js?v=20261126fx"></script>
+<script src="/anim-studio.js?v=20261126ck2"></script>
+<script src="/ai-routing.js?v=20261117a"></script>
 </body>
 </html>

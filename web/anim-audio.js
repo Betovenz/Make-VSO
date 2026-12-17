@@ -53,7 +53,12 @@
     coin(ctx, d, at, v) { tone(ctx, d, at, { type: 'square', f0: 988, dur: 0.07, vol: 0.12 * v }); tone(ctx, d, at + 0.08, { type: 'square', f0: 1319, dur: 0.25, vol: 0.12 * v }); },
     zzz(ctx, d, at, v) { tone(ctx, d, at, { type: 'triangle', f0: 220, f1: 180, dur: 0.6, vol: 0.12 * v, attack: 0.15 }); },
     swoosh_soft(ctx, d, at, v) { hiss(ctx, d, at, { dur: 0.35, vol: 0.14 * v, f0: 2600, f1: 500, q: 0.9, attack: 0.1 }); },
-    slam(ctx, d, at, v) { tone(ctx, d, at, { f0: 90, f1: 40, dur: 0.4, vol: 0.7 * v }); hiss(ctx, d, at, { dur: 0.25, vol: 0.35 * v, type: 'lowpass', f0: 1500 }); }
+    slam(ctx, d, at, v) { tone(ctx, d, at, { f0: 90, f1: 40, dur: 0.4, vol: 0.7 * v }); hiss(ctx, d, at, { dur: 0.25, vol: 0.35 * v, type: 'lowpass', f0: 1500 }); },
+    // electric crackle: a few short bright noise bursts
+    zap(ctx, d, at, v) { [0, 0.05, 0.11, 0.16].forEach((o, i) => hiss(ctx, d, at + o, { dur: 0.04, vol: (0.32 - i * 0.05) * v, f0: 3200 + i * 700, q: 2 })); tone(ctx, d, at, { type: 'square', f0: 120, f1: 60, dur: 0.12, vol: 0.08 * v }); },
+    // thunder: sharp crack, then a long low rumble
+    thunder(ctx, d, at, v) { hiss(ctx, d, at, { dur: 0.12, vol: 0.55 * v, f0: 2500, q: 0.7 }); hiss(ctx, d, at + 0.05, { dur: 1.6, vol: 0.4 * v, type: 'lowpass', f0: 380, f1: 120, attack: 0.08 }); tone(ctx, d, at + 0.04, { f0: 70, f1: 38, dur: 1.2, vol: 0.45 * v }); },
+    hum(ctx, d, at, v) { tone(ctx, d, at, { type: 'sawtooth', f0: 110, dur: 0.9, vol: 0.06 * v, attack: 0.15 }); tone(ctx, d, at, { f0: 220, dur: 0.9, vol: 0.05 * v, attack: 0.15 }); }
   };
 
   function scheduleSfx(ctx, dest, events, when0, from = 0) {

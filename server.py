@@ -30,7 +30,7 @@ else:
 MEDIA_CACHE = WEB / 'pixabay-media'
 ANIM_PROJECTS = APP_DIR / 'anim_projects'
 ANIM_ASSETS = ANIM_PROJECTS / 'assets'
-import anim_studio, anim_export, anim_library
+import anim_studio, anim_export, anim_library, openrouter_api, gemini_bridge
 ANIM_EXPORTS = APP_DIR / 'anim_exports'
 ANIM_LIBRARY = APP_DIR / 'anim_library'
 for d in (ANIM_PROJECTS, ANIM_ASSETS, ANIM_EXPORTS, ANIM_LIBRARY):
@@ -89,6 +89,18 @@ VOICE_MAP = {
     "Premwadee": "th-TH-PremwadeeNeural",
     "th-TH-NiwatNeural": "th-TH-NiwatNeural",
     "th-TH-PremwadeeNeural": "th-TH-PremwadeeNeural",
+    "Andrew": "en-US-AndrewMultilingualNeural",
+    "en-US-AndrewMultilingualNeural": "en-US-AndrewMultilingualNeural",
+    "Brian": "en-US-BrianMultilingualNeural",
+    "en-US-BrianMultilingualNeural": "en-US-BrianMultilingualNeural",
+    "William": "en-AU-WilliamMultilingualNeural",
+    "en-AU-WilliamMultilingualNeural": "en-AU-WilliamMultilingualNeural",
+    "Ava": "en-US-AvaMultilingualNeural",
+    "en-US-AvaMultilingualNeural": "en-US-AvaMultilingualNeural",
+    "Emma": "en-US-EmmaMultilingualNeural",
+    "en-US-EmmaMultilingualNeural": "en-US-EmmaMultilingualNeural",
+    "Vivienne": "fr-FR-VivienneMultilingualNeural",
+    "fr-FR-VivienneMultilingualNeural": "fr-FR-VivienneMultilingualNeural",
     "Jenny": "en-US-JennyNeural",
     "Guy": "en-US-GuyNeural",
     "en-US-JennyNeural": "en-US-JennyNeural",
@@ -179,10 +191,89 @@ def read_settings():
             if '=' in line and not line.lstrip().startswith('#'):
                 k, v = line.split('=', 1)
                 values[k.strip()] = v.strip().strip('"').strip("'")
-    return {k: values.get(k, '') for k in ('GEMINI_API_KEY','PEXELS_API_KEY','PIXABAY_API_KEY','YOUTUBE_API_KEY','FB_PAGE_ID','FB_PAGE_ACCESS_TOKEN')}
+    return {k: values.get(k, '') for k in SETTINGS_KEYS}
+
+# Plain (non-secret) settings: shown back to the UI as values, not as "is set" flags.
+# AI_API_TASKS = tasks the Gemini API keeps doing (subtitle, script, draw; '' = all, 'none' = only voice/image).
+# EXTENSION_ENABLED = '1' sends the other tasks to the Make VSO Chrome extension (Gemini web).
+PLAIN_SETTINGS = ('AI_API_TASKS', 'EXTENSION_ENABLED', 'GEMINI_WEB_MODEL', 'OPENROUTER_MODEL', 'AI_PROVIDER')
+# GEMINI_WEB_MODEL = model for Gemini web jobs: '' (account default), 'pro', or a 16-hex model id
+SETTINGS_KEYS = ('GEMINI_API_KEY','OPENROUTER_API_KEY','PEXELS_API_KEY','PIXABAY_API_KEY','YOUTUBE_API_KEY','FB_PAGE_ID','FB_PAGE_ACCESS_TOKEN') + PLAIN_SETTINGS
+
+def ai_generate_json(prompt, schema=None, temperature=0.8, timeout=90, task='script', keys=None):
+    """Generate JSON from Gemini or OpenRouter free models according to AI_PROVIDER setting with automatic fallback."""
+    cfg = keys or read_settings()
+    gkey = (cfg.get('GEMINI_API_KEY') or '').strip()
+    orkey = (cfg.get('OPENROUTER_API_KEY') or '').strip()
+    ormodel = (cfg.get('OPENROUTER_MODEL') or 'openrouter/free').strip()
+    provider = (cfg.get('AI_PROVIDER') or 'auto').strip()
+
+    parsed = ext_json(task, prompt, schema, gkey or orkey)
+    if parsed is not None:
+        return parsed
+
+    def call_gemini():
+        if not gkey:
+            raise RuntimeError('ยังไม่ได้ตั้งค่า Google Gemini API key')
+        gen_cfg = {'responseMimeType': 'application/json', 'temperature': temperature}
+        if schema:
+            gen_cfg['responseSchema'] = schema
+        last_err = None
+        for model in ('gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'):
+            try:
+                out = remote_json(
+                    f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gkey}',
+                    payload={'contents': [{'parts': [{'text': prompt}]}], 'generationConfig': gen_cfg}
+                )
+                text = out.get('candidates', [{}])[0].get('content', {}).get('parts', [{}])[0].get('text', '')
+                if not text:
+                    raise ValueError('Google AI returned no text.')
+                return json.loads(text)
+            except Exception as ex:
+                last_err = ex
+                print(f'[Make VSO] Gemini ({task}/{model}) notice: {ex}')
+        raise last_err
+
+    def call_openrouter():
+        return openrouter_api.openrouter_chat(orkey, ormodel, prompt, schema=schema, temperature=temperature, timeout=timeout)
+
+    if provider == 'openrouter_only':
+        return call_openrouter()
+    if provider == 'gemini_only':
+        return call_gemini()
+    if provider == 'openrouter_first' or (not gkey and orkey):
+        try:
+            return call_openrouter()
+        except Exception as ex:
+            if gkey:
+                print(f'[Make VSO] OpenRouter notice ({task}): {ex} — falling back to Gemini')
+                return call_gemini()
+            raise
+
+    # Default 'auto' / 'gemini_then_openrouter': try Gemini first, fallback to OpenRouter free models
+    try:
+        return call_gemini()
+    except Exception as ex:
+        if orkey:
+            print(f'[Make VSO] Gemini notice ({task}): {ex} — falling back to OpenRouter ({ormodel})')
+            return call_openrouter()
+        raise
+
+def ext_json(task, prompt, schema, key):
+    """Run a JSON text job through the Chrome extension when Settings route `task` there.
+    Returns None when the caller should use the API (not routed, or the extension failed and an API key exists)."""
+    if not gemini_bridge.wants(task):
+        return None
+    try:
+        return gemini_bridge.call(task, prompt, schema)
+    except Exception as ex:
+        if not key:
+            raise
+        print(f'[Make VSO] Gemini web notice ({task}): {ex} — using the API instead')
+        return None
 
 def save_settings(data):
-    allowed = ('GEMINI_API_KEY','PEXELS_API_KEY','PIXABAY_API_KEY','YOUTUBE_API_KEY','FB_PAGE_ID','FB_PAGE_ACCESS_TOKEN')
+    allowed = SETTINGS_KEYS
     existing = read_settings()
     lines = ['# Local credentials for Make VSO. Keep this file private.']
     for key in allowed:
@@ -469,13 +560,27 @@ def extract_short_headline(text: str = "", title: str = "", topic: str = "") -> 
         safe_end -= 1
     return target_str[:safe_end]
 
-def synthesize_edge_tts(text: str, voice_name: str = "th-TH-NiwatNeural", rate: str = "+15%", pitch: str = "+0Hz"):
+EDGE_TTS_TIMEOUT = 45  # seconds per Edge request; a stalled websocket must not freeze a whole batch
+
+
+def _edge_reset_clock():
+    """edge_tts keeps a process-wide clock correction that grows with every 403 it gets. After Microsoft
+    rejects a voice a few times the correction is wrong and *every* later request fails until the server
+    restarts. Start each request from zero; edge_tts still re-syncs on its own if the PC clock is really off."""
+    try:
+        from edge_tts.drm import DRM
+        DRM.clock_skew_seconds = 0.0
+    except Exception:
+        pass
+
+
+def synthesize_edge_tts(text: str, voice_name: str = "th-TH-NiwatNeural", rate: str = "+15%", pitch: str = "+0Hz", strict_voice: bool = False):
     import asyncio, edge_tts
     
     # 1. Language validation: if text contains Thai and voice is English, fallback to Thai voice
     has_thai = any('\u0e00' <= ch <= '\u0e7f' for ch in text)
     target_voice = voice_name
-    if has_thai and target_voice.startswith('en-US-'):
+    if has_thai and target_voice.startswith('en-US-') and 'Multilingual' not in target_voice:
         target_voice = 'th-TH-PremwadeeNeural' if 'Jenny' in target_voice else 'th-TH-NiwatNeural'
 
     # 2. Cascading retry attempts to guarantee 100% audio generation
@@ -486,6 +591,8 @@ def synthesize_edge_tts(text: str, voice_name: str = "th-TH-NiwatNeural", rate: 
         {'voice': 'th-TH-NiwatNeural', 'rate': '+0%', 'pitch': '+0Hz'},
         {'voice': 'th-TH-NiwatNeural', 'rate': None, 'pitch': None}
     ]
+    if strict_voice:  # never swap to another voice (a story must not change narrator half way)
+        attempts = [a for a in attempts if a['voice'] == target_voice]
 
     async def _fetch(v, r, p):
         kwargs = {}
@@ -502,7 +609,8 @@ def synthesize_edge_tts(text: str, voice_name: str = "th-TH-NiwatNeural", rate: 
     try:
         for att in attempts:
             try:
-                data = loop.run_until_complete(_fetch(att['voice'], att['rate'], att['pitch']))
+                _edge_reset_clock()
+                data = loop.run_until_complete(asyncio.wait_for(_fetch(att['voice'], att['rate'], att['pitch']), EDGE_TTS_TIMEOUT))
                 if data and len(data) > 0:
                     return data, att['voice']
             except Exception:
@@ -527,7 +635,8 @@ def synthesize_edge_tts_words(text: str, voice_name: str, rate: str = "+15%", pi
 
     loop = asyncio.new_event_loop()
     try:
-        return loop.run_until_complete(_run())
+        _edge_reset_clock()
+        return loop.run_until_complete(asyncio.wait_for(_run(), EDGE_TTS_TIMEOUT))
     finally:
         loop.close()
 
@@ -907,7 +1016,27 @@ class Handler(SimpleHTTPRequestHandler):
 
         if route == '/api/settings':
             data = read_settings()
-            return self.send_json({k: bool(v) for k, v in data.items()})
+            return self.send_json({k: (v if k in PLAIN_SETTINGS else bool(v)) for k, v in data.items()})
+
+        if route == '/api/openrouter/free-models':
+            force = parse_qs(parsed.query).get('refresh', ['0'])[0] == '1'
+            models = openrouter_api.fetch_free_models(force=force)
+            return self.send_json({'models': models, 'count': len(models)})
+
+        if route == '/api/ext/status':
+            return self.send_json(gemini_bridge.status())
+
+        if route == '/api/ext/debug':
+            return self.send_json(gemini_bridge.debug_log())
+
+        if route == '/api/ext/poll':
+            if self.headers.get(gemini_bridge.EXT_HEADER) != '1':
+                return self.send_json({'error': 'extension only'}, 403)
+            try:
+                wait = int(parse_qs(parsed.query).get('wait', ['20'])[0])
+            except ValueError:
+                wait = 20
+            return self.send_json(gemini_bridge.poll(wait))
 
         if route == '/api/config':
             keys = read_settings()
@@ -1026,8 +1155,16 @@ class Handler(SimpleHTTPRequestHandler):
 
             if route == '/api/settings':
                 save_settings(data)
-                anim_studio.sync_key(read_settings().get('GEMINI_API_KEY', ''))
+                saved = read_settings()
+                anim_studio.sync_key(saved.get('GEMINI_API_KEY', ''))
+                anim_studio.sync_openrouter(saved.get('OPENROUTER_API_KEY', ''), saved.get('OPENROUTER_MODEL', ''), saved.get('AI_PROVIDER', ''))
+                gemini_bridge.configure(saved)
                 return self.send_json({'ok': True})
+
+            if route in ('/api/ext/hello', '/api/ext/result'):
+                if self.headers.get(gemini_bridge.EXT_HEADER) != '1':
+                    return self.send_json({'error': 'extension only'}, 403)
+                return self.send_json(gemini_bridge.hello(data) if route == '/api/ext/hello' else gemini_bridge.result(data))
 
             if route == '/api/script':
                 return self.script(data, keys)
@@ -1086,14 +1223,21 @@ class Handler(SimpleHTTPRequestHandler):
             if route == '/api/anim/project/save':
                 obj, status = anim_studio.save_project(data, ANIM_PROJECTS)
                 return self.send_json(obj, status)
-            if route in ('/api/anim/story', '/api/anim/character', '/api/anim/beats', '/api/anim/background'):
+            if route in ('/api/anim/story', '/api/anim/character', '/api/anim/beats', '/api/anim/background', '/api/anim/story_props', '/api/anim/prop', '/api/anim/item'):
                 gkey = keys.get('GEMINI_API_KEY')
-                if not gkey:
-                    return self.send_json({'error': 'ใส่ Gemini API key ที่ Settings ก่อนครับ'}, 400)
+                task = 'draw' if route in ('/api/anim/character', '/api/anim/background', '/api/anim/prop', '/api/anim/item') else 'script'
+                if not gkey and not gemini_bridge.wants(task):
+                    return self.send_json({'error': 'ใส่ Gemini API key ที่ Settings หรือเปิดใช้ Extension ก่อนครับ'}, 400)
                 if route == '/api/anim/story':
                     obj, status = anim_studio.story(data, gkey)
                 elif route == '/api/anim/character':
                     obj, status = anim_studio.character(data, gkey)
+                elif route == '/api/anim/story_props':
+                    obj, status = anim_studio.story_props(data, gkey)
+                elif route == '/api/anim/prop':
+                    obj, status = anim_studio.prop_svg(data, gkey)
+                elif route == '/api/anim/item':
+                    obj, status = anim_studio.item_svg(data, gkey)
                 elif route == '/api/anim/beats':
                     obj, status = anim_studio.beats(data, gkey)
                 else:
@@ -1112,8 +1256,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def script(self, d, k):
         key = k['GEMINI_API_KEY']
-        if not key:
-            return self.send_json({'error': 'ใส่ Gemini API key ที่ Settings ก่อนครับ'}, 400)
+        if not key and not k.get('OPENROUTER_API_KEY') and not gemini_bridge.wants('script'):
+            return self.send_json({'error': 'ใส่ Gemini API key หรือ OpenRouter API key ที่ Settings ก่อนครับ'}, 400)
         dur = d.get('duration')
         if dur:
             dur_instruction = f"ความยาวเสียงเป้าหมาย: {dur} วินาที. เขียนข้อความพากย์ให้พูดได้ใกล้เคียงเวลานี้ (ภาษาไทยประมาณ 2.3-2.8 พยางค์/วินาที)"
@@ -1145,11 +1289,7 @@ class Handler(SimpleHTTPRequestHandler):
 3. hashtags_th: เป็นคำค้นหาหรือแฮชแท็กภาษาไทย 2-3 คำสั้นๆ กระชับ ห้ามเขียนคำยาวติดกัน เช่น ["#โดเรมอน", "#อวกาศ"].
 ห้ามซ้ำและต้องสัมพันธ์กับหัวข้อ. หัวข้อ: {d.get('topic','')}. อารมณ์ของเรื่อง: {mood}. รูปแบบการเล่าเรื่อง: {story}. {story_guide}. {dur_instruction}. {extra_clause} แบ่งเป็น 6-12 ฉาก. visual ต้องเป็นวลีค้นหาภาพสต็อกภาษาอังกฤษ ไม่ใช่คำสั่งสร้างภาพ.'''
         schema = {'type':'object','properties':{'title':{'type':'string'},'short_headline':{'type':'string'},'scenes':{'type':'array','items':{'type':'object','properties':{'narration':{'type':'string'},'visual':{'type':'string'}},'required':['narration','visual']}},'hashtags_en':{'type':'array','items':{'type':'string'},'minItems':3,'maxItems':6},'hashtags_th':{'type':'array','items':{'type':'string'},'minItems':2,'maxItems':4}},'required':['title','short_headline','scenes','hashtags_en','hashtags_th']}
-        out = remote_json(f'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={key}', payload={'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'responseMimeType':'application/json','responseSchema':schema,'temperature':0.8}})
-        text = out.get('candidates', [{}])[0].get('content', {}).get('parts', [{}])[0].get('text', '')
-        if not text:
-            raise ValueError('Google AI returned no script text.')
-        parsed = json.loads(text)
+        parsed = ai_generate_json(prompt, schema=schema, temperature=0.8, task='script', keys=k)
 
         # Clean and enforce high-quality short_headline
         short_head = (parsed.get('short_headline') or '').strip()
@@ -1293,7 +1433,7 @@ class Handler(SimpleHTTPRequestHandler):
         target_dur = int(d.get('target_duration', scene_count * 5))
         tone = d.get('tone', 'fast_crisp')
 
-        if not key:
+        if not key and not k.get('OPENROUTER_API_KEY') and not gemini_bridge.wants('script'):
             # Fallback if no Gemini key: split sentences
             lines = [s.strip() for s in re.split(r'[\n\.\!\?]+', content or topic) if len(s.strip()) > 3]
             if not lines:
@@ -1330,19 +1470,7 @@ class Handler(SimpleHTTPRequestHandler):
             'required': ['title', 'scenes']
         }
         try:
-            out = remote_json(
-                f'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={key}',
-                payload={
-                    'contents': [{'parts': [{'text': prompt}]}],
-                    'generationConfig': {
-                        'responseMimeType': 'application/json',
-                        'responseSchema': schema,
-                        'temperature': 0.7
-                    }
-                }
-            )
-            text = out.get('candidates', [{}])[0].get('content', {}).get('parts', [{}])[0].get('text', '')
-            parsed = json.loads(text)
+            parsed = ai_generate_json(prompt, schema=schema, temperature=0.7, task='script', keys=k)
             parsed['status'] = 'ok'
             return self.send_json(parsed)
         except Exception as e:
@@ -1449,7 +1577,9 @@ class Handler(SimpleHTTPRequestHandler):
                 engine_label = f'Microsoft Edge Neural ({actual_voice or edge_voice} • {tone_cfg["label"]})'
                 if is_gemini_voice:
                     engine_label += ' [Fallback ชั่วคราวจาก Google AI]'
+                switched = actual_voice and actual_voice != edge_voice
                 return self.send_json({
+                    **({'fallback_notice': f'เสียง {edge_voice.replace("th-TH-", "").replace("Neural", "")} ของ Microsoft ไม่ตอบในตอนนี้ ระบบจึงใช้เสียง {actual_voice.replace("th-TH-", "").replace("Neural", "")} แทนชั่วคราว (ลองสร้างเสียงฉากนั้นใหม่ภายหลังได้)'} if switched else {}),
                     'status': 'ok',
                     'engine': engine_label,
                     'voice_name': actual_voice or edge_voice,
@@ -1482,6 +1612,14 @@ class Handler(SimpleHTTPRequestHandler):
                                                'audio_base64': base64.b64encode(audio).decode('utf-8'), 'mime_type': 'audio/mpeg', 'words': words})
                 except Exception as e:
                     print('[Make VSO] anim tts word timing notice:', e)
+            # same voice without word timings (subtitles are then timed by text length)
+            audio, actual = synthesize_edge_tts(text, voice_name=edge_voice, rate=rate, pitch=pitch, strict_voice=True)
+            if audio:
+                return self.send_json({'status': 'ok', 'engine': f'Microsoft Edge Neural ({edge_voice})', 'voice_name': edge_voice,
+                                       'audio_base64': base64.b64encode(audio).decode('utf-8'), 'mime_type': 'audio/mpeg', 'words': []})
+            short = edge_voice.replace('th-TH-', '').replace('Neural', '')
+            return self.send_json({'error': f'VOICE_DOWN: เสียง {short} ของ Microsoft ไม่ส่งเสียงกลับมาในตอนนี้ (ปัญหาฝั่ง Microsoft) '
+                                            f'— ลองใหม่ภายหลัง หรือเปลี่ยนเสียงพากย์ แล้วกดสร้างเสียงอีกครั้ง'}, 503)
         return self.video_tts(d, k)
 
     def video_generate_voice_and_subtitles(self, d, k):
@@ -1512,19 +1650,19 @@ class Handler(SimpleHTTPRequestHandler):
         if isinstance(require_rewrite, str):
             require_rewrite = require_rewrite.lower() in ('true', '1', 'yes')
         key = k.get('GEMINI_API_KEY')
-        if require_rewrite and not key:
-            message = 'ต้องตั้งค่า Gemini API key เพื่อให้ AI เขียนบทพากย์ใหม่ก่อนสร้างเสียง'
+        if require_rewrite and not key and not k.get('OPENROUTER_API_KEY') and not gemini_bridge.wants('subtitle'):
+            message = 'ต้องตั้งค่า Gemini API key หรือ OpenRouter API key เพื่อให้ AI เขียนบทพากย์ใหม่ก่อนสร้างเสียง'
             set_voice_task_progress(task_id, message, state='error')
             return self.send_json({'error': message}, 400)
 
-        # 1. Proofreading & 2-Line Subtitle extraction via Google AI
+        # 1. Proofreading & 2-Line Subtitle extraction via Google AI / OpenRouter
         scenes = []
         spoken_script = ""
         short_headline = ""
         typo_fixed = False
         gemini_model_used = None
 
-        if key:
+        if key or k.get('OPENROUTER_API_KEY') or gemini_bridge.wants('subtitle'):
             context_topic = f"\nหัวข้อเรื่องเดิม:\n{topic}\n" if topic else ""
             if target_sec > 180:
                 # Hierarchical Chapter-based long-form generator (5m, 10m, 30m, 60m / 1 hr)
@@ -1596,37 +1734,64 @@ class Handler(SimpleHTTPRequestHandler):
     }}
   ]
 }}"""
-            candidate_models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash']
+            orkey = (k.get('OPENROUTER_API_KEY') or '').strip()
+            ormodel = (k.get('OPENROUTER_MODEL') or 'openrouter/free').strip()
+            provider = (k.get('AI_PROVIDER') or 'auto').strip()
+
+            candidate_models = []
+            if gemini_bridge.wants('subtitle'):
+                candidate_models.append('gemini-web')
+            if provider == 'openrouter_only':
+                if orkey:
+                    candidate_models.append('openrouter')
+            elif provider == 'openrouter_first':
+                if orkey:
+                    candidate_models.append('openrouter')
+                if key:
+                    candidate_models.extend(['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'])
+            elif provider == 'gemini_only':
+                if key:
+                    candidate_models.extend(['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'])
+            else:
+                if key:
+                    candidate_models.extend(['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'])
+                if orkey:
+                    candidate_models.append('openrouter')
+
             for m in candidate_models:
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={key}"
-                payload = {
-                    "contents": [{"parts": [{"text": prompt_text}]}],
-                    "generationConfig": {"responseMimeType": "application/json"}
-                }
-                req = Request(url, data=json.dumps(payload).encode('utf-8'), headers={'Content-Type': 'application/json'}, method='POST')
                 try:
-                    with urlopen(req, timeout=35 if target_sec > 180 else 12) as r:
-                        res = json.loads(r.read().decode('utf-8'))
-                        raw_json = res['candidates'][0]['content']['parts'][0]['text']
-                        parsed = json.loads(raw_json)
-                        if target_sec > 180 and parsed.get('chapters'):
-                            scenes = []
-                            for ch in parsed.get('chapters', []):
-                                ch_title = ch.get('chapter_title', '')
-                                for s in ch.get('scenes', []):
-                                    if ch_title and not s.get('chapter_title'):
-                                        s['chapter_title'] = ch_title
-                                    scenes.append(s)
-                        else:
-                            scenes = parsed.get('scenes', [])
-                        spoken_script = (parsed.get('spoken_script') or '').strip()
-                        sh = (parsed.get('short_headline') or '').strip()
-                        if sh:
-                            short_headline = sh
-                        if scenes and len(scenes) > 0:
-                            gemini_model_used = m
-                            typo_fixed = True
-                            break
+                    if m == 'gemini-web':
+                        parsed = gemini_bridge.call('subtitle', prompt_text)
+                    elif m == 'openrouter':
+                        parsed = openrouter_api.openrouter_chat(orkey, ormodel, prompt_text, timeout=45 if target_sec > 180 else 25)
+                    else:
+                        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={key}"
+                        payload = {
+                            "contents": [{"parts": [{"text": prompt_text}]}],
+                            "generationConfig": {"responseMimeType": "application/json"}
+                        }
+                        req = Request(url, data=json.dumps(payload).encode('utf-8'), headers={'Content-Type': 'application/json'}, method='POST')
+                        with urlopen(req, timeout=35 if target_sec > 180 else 12) as r:
+                            res = json.loads(r.read().decode('utf-8'))
+                        parsed = json.loads(res['candidates'][0]['content']['parts'][0]['text'])
+                    if target_sec > 180 and parsed.get('chapters'):
+                        scenes = []
+                        for ch in parsed.get('chapters', []):
+                            ch_title = ch.get('chapter_title', '')
+                            for s in ch.get('scenes', []):
+                                if ch_title and not s.get('chapter_title'):
+                                    s['chapter_title'] = ch_title
+                                scenes.append(s)
+                    else:
+                        scenes = parsed.get('scenes', [])
+                    spoken_script = (parsed.get('spoken_script') or '').strip()
+                    sh = (parsed.get('short_headline') or '').strip()
+                    if sh:
+                        short_headline = sh
+                    if scenes and len(scenes) > 0:
+                        gemini_model_used = m
+                        typo_fixed = True
+                        break
                 except Exception as ex:
                     print(f"[Make VSO] Gemini narration script ({m}) notice:", ex)
 
@@ -2040,7 +2205,7 @@ class Handler(SimpleHTTPRequestHandler):
             keywords = "สินค้าคุณภาพดี โปรโมชั่นลดราคาพิเศษ ร้อนไว ใช้งานง่าย การันตีความคุ้มค่า"
 
         variations = []
-        if key:
+        if key or k.get('OPENROUTER_API_KEY') or gemini_bridge.wants('script'):
             prompt = f"""คุณคือผู้เชี่ยวชาญด้าน Video Marketing และ AI Content Creator สำหรับคลิปสั้น TikTok / Reels / Shorts / Facebook
 ผู้ใช้โยนคลิปวิดีโอ (ความยาววิดีโอต้นฉบับ: {video_dur:.1f} วินาที) และต้องการให้ AI วิเคราะห์และตัดคลิปออกมาเป็น {clip_count} รูปแบบ (เวอร์ชัน 1 ถึง {clip_count})
 แต่ละคลิปมีความยาวเป้าหมาย: {target_dur} วินาที
@@ -2078,18 +2243,8 @@ class Handler(SimpleHTTPRequestHandler):
                 'required': ['variations']
             }
             try:
-                out = remote_json(
-                    f'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={key}',
-                    payload={
-                        'contents': [{'parts': [{'text': prompt}]}],
-                        'generationConfig': {
-                            'responseMimeType': 'application/json',
-                            'responseSchema': schema,
-                            'temperature': 0.8
-                        }
-                    }
-                )
-                raw_vars = json.loads(out.get('candidates', [{}])[0].get('content', {}).get('parts', [{}])[0].get('text', '{}')).get('variations', [])
+                parsed_remix = ai_generate_json(prompt, schema=schema, temperature=0.8, task='script', keys=k)
+                raw_vars = parsed_remix.get('variations', [])
                 if isinstance(raw_vars, list) and len(raw_vars) > 0:
                     variations = raw_vars
             except Exception as e:
@@ -2161,6 +2316,10 @@ class Handler(SimpleHTTPRequestHandler):
 
 if __name__ == '__main__':
     os.chdir(ROOT)
+    _init_cfg = read_settings()
+    gemini_bridge.configure(_init_cfg)
+    anim_studio.sync_openrouter(_init_cfg.get('OPENROUTER_API_KEY', ''), _init_cfg.get('OPENROUTER_MODEL', ''), _init_cfg.get('AI_PROVIDER', ''))
+    gemini_bridge.DEBUG_FILE = str(APP_DIR / 'gemini-web-debug.json')
 
     port = 8765
     server = None

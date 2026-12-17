@@ -29515,29 +29515,53 @@ async function loadSettings() {
 
 
     if ($('#key-gemini') && data.GEMINI_API_KEY) $('#key-gemini').placeholder = '●●●●●●●● (ตั้งค่าแล้ว)';
-
-
-
-
-
-
-
+    if ($('#key-openrouter') && data.OPENROUTER_API_KEY) $('#key-openrouter').placeholder = '●●●●●●●● (ตั้งค่าแล้ว)';
     if ($('#key-pixabay') && data.PIXABAY_API_KEY) $('#key-pixabay').placeholder = '●●●●●●●● (ตั้งค่าแล้ว)';
-
-
-
-
-
-
-
+    if ($('#openrouter-model') && data.OPENROUTER_MODEL) {
+      const sel = $('#openrouter-model');
+      if (![...sel.options].some(o => o.value === data.OPENROUTER_MODEL)) {
+        const opt = document.createElement('option');
+        opt.value = data.OPENROUTER_MODEL;
+        opt.textContent = data.OPENROUTER_MODEL;
+        sel.appendChild(opt);
+      }
+      sel.value = data.OPENROUTER_MODEL;
+    }
+    if ($('#ai-provider') && data.AI_PROVIDER) $('#ai-provider').value = data.AI_PROVIDER;
   } catch (e) {}
+}
 
-
-
-
-
-
-
+if ($('#btn-refresh-openrouter')) {
+  $('#btn-refresh-openrouter').onclick = async () => {
+    const btn = $('#btn-refresh-openrouter');
+    const sel = $('#openrouter-model');
+    const countEl = $('#openrouter-model-count');
+    const prev = sel?.value || 'openrouter/free';
+    btn.disabled = true;
+    btn.textContent = '⏳ กำลังดึงข้อมูล...';
+    try {
+      const r = await fetch('/api/openrouter/free-models?refresh=1');
+      const j = await r.json();
+      const models = j.models || [];
+      if (sel && models.length) {
+        sel.innerHTML = '';
+        models.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = `${m.name}${m.context_length ? ` (${Math.round(m.context_length/1000)}k)` : ''}`;
+          sel.appendChild(opt);
+        });
+        if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+      }
+      if (countEl) countEl.textContent = `พบโมเดลฟรีทั้งหมด ${models.length} ตัวจาก OpenRouter`;
+      toast(`อัปเดตโมเดลฟรี OpenRouter แล้ว ${models.length} ตัว`);
+    } catch (e) {
+      toast('ดึงรายชื่อโมเดลฟรีไม่สำเร็จ', true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🔄 ดึงโมเดลฟรีล่าสุด';
+    }
+  };
 }
 
 
@@ -29571,46 +29595,20 @@ if ($('#save-settings')) {
 
 
     const gemini = $('#key-gemini')?.value?.trim();
-
-
-
-
-
-
-
+    const openrouter = $('#key-openrouter')?.value?.trim();
+    const openrouterModel = $('#openrouter-model')?.value?.trim();
+    const aiProvider = $('#ai-provider')?.value?.trim();
     const pixabay = $('#key-pixabay')?.value?.trim();
-
-
-
-
-
-
-
     const btn = $('#save-settings');
-
-
-
-
-
-
-
     btn.disabled = true;
-
-
-
-
-
-
-
     try {
-
-
-
-
-
-
-
-      await post('/api/settings', { GEMINI_API_KEY: gemini || undefined, PIXABAY_API_KEY: pixabay || undefined });
+      await post('/api/settings', {
+        GEMINI_API_KEY: gemini || undefined,
+        OPENROUTER_API_KEY: openrouter || undefined,
+        OPENROUTER_MODEL: openrouterModel || undefined,
+        AI_PROVIDER: aiProvider || undefined,
+        PIXABAY_API_KEY: pixabay || undefined
+      });
 
 
 
@@ -30553,14 +30551,20 @@ const BATCH_STAGES = [
 ];
 
 const BATCH_VOICE_LIST = [
-  { id: 'Puck', label: 'Puck (ชาย: กระฉับกระเฉง มีพลัง ครีเอเตอร์ • Google AI)', checked: true },
-  { id: 'Charon', label: 'Charon (ชาย: นุ่ม ทุ้ม สุภาพ เป็นทางการ • Google AI)', checked: true },
-  { id: 'Aoede', label: 'Aoede (หญิง: ฉะฉาน เป็นมิตร สดใส • Google AI)', checked: true },
-  { id: 'Kore', label: 'Kore (หญิง: นุ่มนวล ชวนฟัง ผ่อนคลาย • Google AI)', checked: true },
-  { id: 'Fenrir', label: 'Fenrir (ชาย: ดุดัน มีพลัง เล่าเรื่องตื่นเต้น • Google AI)', checked: false },
-  { id: 'Google-Thai', label: 'Google Thai Voice (Google TTS • ไร้โควตา 100%)', checked: true },
-  { id: 'th-TH-NiwatNeural', label: 'นิวัฒน์ - th-TH-NiwatNeural (Microsoft Edge)', checked: false },
-  { id: 'th-TH-PremwadeeNeural', label: 'เปรมวดี - th-TH-PremwadeeNeural (Microsoft Edge)', checked: false }
+  { id: 'Puck', label: '✨ Puck (Google AI • ชาย • สดใส มีพลัง)', checked: true },
+  { id: 'Aoede', label: '✨ Aoede (Google AI • หญิง • สดใส มีเสน่ห์)', checked: true },
+  { id: 'Kore', label: '✨ Kore (Google AI • หญิง • นุ่มนวล ชัดเจน)', checked: true },
+  { id: 'Fenrir', label: '⚡ Fenrir (Google AI • ชาย • หนักแน่น ทรงพลัง)', checked: false },
+  { id: 'Charon', label: '☕ Charon (Google AI • ชาย • ทุ้มลึก สุขุม)', checked: true },
+  { id: 'th-TH-NiwatNeural', label: '🎙️ คุณนิวัฒน์ (ชาย • Edge TTS) (ฟรี)', checked: false },
+  { id: 'th-TH-PremwadeeNeural', label: '🎙️ คุณเปรมวดี (หญิง • Edge TTS) (ฟรี)', checked: false },
+  { id: 'Google-Thai', label: '🔊 Google Thai (หญิง • เสียงพื้นฐาน) (ฟรี)', checked: true },
+  { id: 'en-US-AndrewMultilingualNeural', label: '🎬 Andrew (ชาย • Edge Multilingual) (ฟรี)', checked: false },
+  { id: 'en-US-BrianMultilingualNeural', label: '🎬 Brian (ชาย • Edge Multilingual) (ฟรี)', checked: false },
+  { id: 'en-AU-WilliamMultilingualNeural', label: '🎬 William (ชาย • Edge Multilingual) (ฟรี)', checked: false },
+  { id: 'en-US-AvaMultilingualNeural', label: '🎬 Ava (หญิง • Edge Multilingual) (ฟรี)', checked: false },
+  { id: 'en-US-EmmaMultilingualNeural', label: '🎬 Emma (หญิง • Edge Multilingual) (ฟรี)', checked: false },
+  { id: 'fr-FR-VivienneMultilingualNeural', label: '🎬 Vivienne (หญิง • Edge Multilingual) (ฟรี)', checked: false }
 ];
 
 const BATCH_FALLBACK_IMAGES = [
@@ -31874,13 +31878,20 @@ let dropclipRandomFromAll = true;
 let dropclipActivePreviewTemplateId = 'frameless-impact-yellow';
 
 const DROPCLIP_VOICES = [
-  { id: 'Puck', label: 'Puck (ชาย: กระฉับกระเฉง มีพลัง ครีเอเตอร์ • Google AI)', checked: true },
-  { id: 'Charon', label: 'Charon (ชาย: นุ่ม ทุ้ม สุภาพ เป็นทางการ • Google AI)', checked: true },
-  { id: 'Aoede', label: 'Aoede (หญิง: อบอุ่น เป็นมิตร ลื่นไหล • Google AI)', checked: true },
-  { id: 'Kore', label: 'Kore (หญิง: ชัดเจน สดใส มั่นใจ • Google AI)', checked: true },
-  { id: 'Fenrir', label: 'Fenrir (ชาย: ดุดัน มีพลัง คมเข้ม • Google AI)', checked: true },
-  { id: 'th-TH-PremwadeeNeural', label: 'เปรมวดี (หญิง: พากย์ขายของ ลื่นไหล • Edge/Google)', checked: true },
-  { id: 'th-TH-NiwatNeural', label: 'นิวัฒน์ (ชาย: ผู้เชี่ยวชาญ น่าเชื่อถือ • Edge/Google)', checked: true }
+  { id: 'Puck', label: '✨ Puck (Google AI • ชาย • สดใส มีพลัง)', checked: true },
+  { id: 'Aoede', label: '✨ Aoede (Google AI • หญิง • สดใส มีเสน่ห์)', checked: true },
+  { id: 'Kore', label: '✨ Kore (Google AI • หญิง • นุ่มนวล ชัดเจน)', checked: true },
+  { id: 'Fenrir', label: '⚡ Fenrir (Google AI • ชาย • หนักแน่น ทรงพลัง)', checked: true },
+  { id: 'Charon', label: '☕ Charon (Google AI • ชาย • ทุ้มลึก สุขุม)', checked: true },
+  { id: 'th-TH-NiwatNeural', label: '🎙️ คุณนิวัฒน์ (ชาย • Edge TTS) (ฟรี)', checked: true },
+  { id: 'th-TH-PremwadeeNeural', label: '🎙️ คุณเปรมวดี (หญิง • Edge TTS) (ฟรี)', checked: true },
+  { id: 'Google-Thai', label: '🔊 Google Thai (หญิง • เสียงพื้นฐาน) (ฟรี)', checked: false },
+  { id: 'en-US-AndrewMultilingualNeural', label: '🎬 Andrew (ชาย • Edge Multilingual) (ฟรี)', checked: false },
+  { id: 'en-US-BrianMultilingualNeural', label: '🎬 Brian (ชาย • Edge Multilingual) (ฟรี)', checked: false },
+  { id: 'en-AU-WilliamMultilingualNeural', label: '🎬 William (ชาย • Edge Multilingual) (ฟรี)', checked: false },
+  { id: 'en-US-AvaMultilingualNeural', label: '🎬 Ava (หญิง • Edge Multilingual) (ฟรี)', checked: false },
+  { id: 'en-US-EmmaMultilingualNeural', label: '🎬 Emma (หญิง • Edge Multilingual) (ฟรี)', checked: false },
+  { id: 'fr-FR-VivienneMultilingualNeural', label: '🎬 Vivienne (หญิง • Edge Multilingual) (ฟรี)', checked: false }
 ];
 
 let currentDropClipLayout = '3';

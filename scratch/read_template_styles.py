@@ -1,7 +1,0 @@
-with open('web/app.js', 'r', encoding='utf-8') as f:
-    text = f.read()
-
-import re
-idx = text.find('refTemplateStyles =')
-if idx != -1:
-    print(text[idx:idx+1200])
