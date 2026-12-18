@@ -1,7 +1,6 @@
 (() => {
   const STORAGE_KEY = 'makevso_ui_lang';
 
-  // Exact Thai -> English map derived from Make VSO's actual UI controls and handlers.
   const DICT = {
     'เมนูหลัก': 'Main Menu',
     '1. สร้างคอนเทนต์สคริป': '1. Script Studio',
@@ -59,11 +58,14 @@
     'ยังไม่มีสคริปที่บันทึกไว้': 'No saved scripts yet',
     'สร้างสคริปแรกของคุณ แล้วบันทึกไว้ที่หน้านี้': 'Create your first script and save it here',
     'ไปสร้างสคริป →': 'Go to Script Studio →',
+    'ตัดต่อแบบ': 'Single Video',
+    'เดี่ยว': 'Editor',
     'เลือกสไตล์เทมเพลต ลูกเล่นเปลี่ยนฉาก และดู Live Preview วิดีโอได้ทันที': 'Choose a template style, transitions, and preview your video live',
     'เลือกเนื้อหาจากคลัง': 'Select Content from Library',
     'เลือกเนื้อหาฉบับร่างเพื่อดึงมาแสดงบน Live Preview และพากย์เสียง AI ทันที': 'Pick a saved draft to load into the Live Preview and synthesize AI voice',
     'โหลดคลังเนื้อหา': 'Load Library',
     'ระบบเสียงพากย์สตูดิโอ & บทวิดีโอ (Studio AI Voice & Script)': 'Studio AI Voice & Script Engine',
+    'เลือกเสียงพากย์ AI ระดับสตูดิโอ พร้อมปรับสไตล์น้ำเสียง (พูดเร็ว, เล่าน่าสนใจ, ฉะฉาน) และสปีดความเร็ว ไร้เสียงหลอน 100%': 'Choose studio-grade AI voices with customizable speaking style and speed.',
     'ทดสอบเสียง': 'Test Voice',
     'เสียงพากย์ AI (VOICE)': 'AI Voice',
     'สไตล์น้ำเสียง (VOICE TONE)': 'Voice Tone',
@@ -84,13 +86,50 @@
     '1:1 สี่เหลี่ยม': '1:1 Square',
     '4:5 ฟีด': '4:5 Feed',
     'กรุณาสร้างเสียงพากย์ก่อน': 'Please generate voiceover first',
+    'สร้างเสียงพากย์ก่อนเพื่อให้เล่นเสียงในพรีวิวได้ จากนั้นดึงรูปภาพหรือวิดีโอเพื่อแสดงภาพประกอบ': 'Generate voiceover first to enable audio preview, then fetch photos or videos.',
+    'เสียงพากย์: รอสร้าง · รูป/วิดีโอ: รอดึง': 'Voice: Pending · Media: Pending',
+    'แสดงตัวอย่างหัวข้อ ซับไตเติล และลูกเล่นตามเทมเพลตอัตโนมัติ': 'Previews hook header, subtitles, and template effects automatically',
+    'ดึงรูป/คลิปมาใส่ใน Live Preview': 'Load Media into Live Preview',
+    'พร้อมใช้งาน': 'Ready',
+    'ล้าง Preview': 'Clear Preview',
+    'ค้นหา / Hashtag (เว้นวรรคได้หลายคำ)': 'Search / Hashtags (space-separated)',
+    'จำนวนรูป': 'Image Count',
+    'จำนวนวิดีโอ': 'Video Count',
+    'ดึงภาพ/วิดีโอจาก Pixabay': 'Fetch Media from Pixabay',
+    'ใส่ #แฮชแท็ก หรือคำค้นเพื่อดึงสื่อมาแสดงในจอจำลอง': 'Enter #hashtags or keywords to fetch stock media',
+    '🟢 ตัดฉากเขียวอัตโนมัติ (Chroma Key Green Screen)': '🟢 Auto Chroma Key (Green Screen)',
+    'ลบพื้นหลังเขียวให้อัตโนมัติทุกคลิป': 'Automatically removes green backgrounds on clips',
+    'เลือกเทมเพลตและฟอนต์': 'Select Template & Font',
+    '🎲 สุ่มเทมเพลต': '🎲 Random Template',
+    'สัดส่วนและขนาด': 'Aspect Ratio & Size',
+    'Font ตัวหนังสือบนจอ': 'Display Font',
+    'Template วิดีโอยอดนิยม • AIPost 14 สไตล์': 'Popular Video Templates • 14 Styles',
+    'ลูกเล่นตอนเปลี่ยนรูปภาพและวิดีโอ (10 แบบ)': 'Media Transitions (10 Effects)',
+    'สุ่มเปลี่ยนเรื่อยๆ ทุกรูป/คลิป (True Random Media)': 'True Random Media Shuffle',
+    'จังหวะการเปลี่ยนสไลด์ภาพ / วิดีโอ (Slide Cut Pacing)': 'Slide Cut Pacing',
+    'ปรับความเร็วการตัดเปลี่ยนภาพใน Live Preview': 'Adjust cut speed in Live Preview',
+    'อัตโนมัติ (Default ~4.5 วินาที)': 'Auto (Default ~4.5s)',
+    'กำหนดวินาทีเอง': 'Custom Seconds',
+    'พร้อมแสดงสไลด์และลูกเล่นเปลี่ยนฉาก': 'Ready to preview slides and transitions',
+    'เรนเดอร์วิดีโอ (Render to MP4)': 'Render Video (Export MP4)',
+    'เลือกความคมชัด แล้วเรนเดอร์เป็นไฟล์ MP4 คุณภาพสูงด้วย FFmpeg': 'Select resolution and render high-quality MP4 with FFmpeg',
+    'ความชัดคลิป (Video Resolution)': 'Video Resolution',
+    'อัตราเฟรม (Frame rate)': 'Frame Rate',
+    '30 FPS เหมาะกับคลิปทั่วไปและช่วยลดอาการกระตุกระหว่างเรนเดอร์': '30 FPS is ideal for standard clips and smoother rendering.',
     'กำลังเตรียมเรนเดอร์...': 'Preparing render...',
     'ยกเลิก': 'Cancel',
+    'เมนูที่ 4 · BATCH VIDEO & AD FACTORY': 'MENU 4 · BATCH VIDEO & AD FACTORY',
+    '4. สร้างทีละ': '4. Batch Video',
+    'หลายคลิป': 'Factory',
     'มัดรวมฟุตขายหลายเวอร์ชัน': 'Batch Product Video Variants',
+    'เลือกเนื้อหาจากคลังหรือฟุตสินค้า ระบบจะสุ่มเทมเพลต ทรานซิชัน และเสียงพากย์ AI สร้างคลิปขายหลายแบบอัตโนมัติ (เวอร์ชัน 1, 2, 3...) ไม่ซ้ำกันในชุดเดียว': 'Select saved scripts or product clips; automatically generates multiple unique video variants with randomized templates, transitions, and AI voices.',
     '01 — เนื้อหาต้นฉบับ': '01 — Source Content',
+    'กด “โหลดคลังเนื้อหา” เพื่อเลือกร่างหรือรายการที่บันทึกไว้': 'Click "Load Library" to pick saved scripts',
+    'เลือกแล้ว 0 รายการ (สูงสุด 8 คลิปต่อชุด)': '0 selected (max 8 clips per batch)',
     '02 — สัดส่วนภาพ': '02 — Aspect Ratio',
+    'Select Resolution First · เลือกสัดส่วนวิดีโอ': 'Select Resolution First',
     '03 — ปรับแต่งเสียง & สคริปต์ & มีเดีย': '03 — Voice, Script & Media',
-    '04 — รายการเสียงพากย์': '04 — Voiceover Selection',
+    'ตั้งค่าการพากย์และองค์ประกอบวิดีโอ': 'Configure narration and visual elements',
     'สไตล์น้ำเสียง': 'Voice Tone',
     'สปีดความเร็ว (Voice Speed)': 'Voice Speed',
     'โหมดการพากย์ (Narration)': 'Narration Mode',
@@ -99,23 +138,244 @@
     'จำนวนภาพ': 'Image Count',
     'ความชัดตอน Export': 'Export Resolution',
     'ลูกเล่นเปลี่ยนภาพ/คลิป (MEDIA TRANSITION)': 'Media Transition',
+    'ฟุตวิดีโอ/รูปสินค้าของคุณ (มัดรวมเป็นคลิปขายหลายเวอร์ชัน)': 'Your Product Videos/Photos (Combined into Multiple Variants)',
     '📁 เลือกไฟล์ฟุตสินค้า (วิดีโอ/รูป หลายไฟล์)': 'Select Product Media (Videos/Images)',
     'ล้างไฟล์': 'Clear Files',
+    'ยังไม่ได้เลือกไฟล์ · หากไม่เลือกจะดึงภาพ/วิดีโอสต็อกอัตโนมัติ': 'No files selected · auto-fetches stock media if empty',
+    'แหล่งสื่อสต็อก (ค้นหาอัตโนมัติหากไม่มีฟุตสินค้า)': 'Stock Media Source (auto-fetched if no footage)',
+    '04 — รายการเสียงพากย์': '04 — Voiceover Selection',
+    'เลือกเสียงพากย์ (ระบบสุ่มเสียงที่เลือกให้แต่ละคลิป)': 'Select AI voices (randomly assigned per clip)',
     'เลือกโฟลเดอร์ปลายทาง': 'Choose Output Folder',
+    'ยังไม่ได้เลือกโฟลเดอร์ · จะใช้การดาวน์โหลดของเบราว์เซอร์': 'No folder selected · uses browser download',
     'สร้างและ Export MP4 ที่เลือก': 'Generate & Export Selected MP4s',
     'สถานะการสร้างวิดีโอชุด': 'Batch Render Queue',
+    'ติดตามขั้นตอนของแต่ละคลิปแบบเรียลไทม์': 'Track each clip render step in real time',
     'รอเริ่มงาน': 'Waiting to start',
     'ยกเลิกการสร้าง': 'Cancel Batch',
+    'เลือกคลิปแล้วกดสร้าง ระบบจะแสดงสถานะที่นี่': 'Select clips and click Generate to monitor progress here',
     '⬇️ ดาวน์โหลดคลิปที่สร้างทั้งหมด': 'Download All Rendered Clips',
+    'เมนูที่ 5 · DROP CLIP & AI REMIX FACTORY': 'MENU 5 · DROP CLIP & AI REMIX FACTORY',
     'ตัดคลิป 6 รูปแบบอัตโนมัติ': 'Auto-Cut 6 Video Variants',
-    'ตัดต่อแบบเดี่ยว': 'Single Video Editor',
-    'สร้างทีละหลายคลิป': 'Batch Video Factory',
-    'โยนคลิป': 'Drop Clip & Remix',
-    'แอนิเมชันเวกเตอร์': 'Vector Animation',
+    'อัปโหลดคลิปวิดีโอเพียงคลิปเดียว ระบุคีย์เวิร์ดและเวลา ระบบ AI จะวิเคราะห์บท คิด Header สั้นๆ พากย์เสียง และตัดคลิปออกมา 6 รูปแบบ ต่างกันทั้ง Header และเสียงพากย์อัตโนมัติ': 'Upload one video, enter keywords and duration; AI writes scripts, generates hook headers, synthesizes voices, and cuts 6 unique variants.',
+    '🎨 ปรับเลือกหน้าจอ (4 รูปแบบ)': '🎨 Layout Switcher (4 Modes)',
+    'เลือกการจัดวาง Layout ที่คุณชอบที่สุด (คลิกสลับดูตัวอย่างได้ทันที):': 'Pick your preferred workspace layout:',
+    'ทุกฟังก์ชัน ปุ่ม และการตั้งค่าคงอยู่ครบ 100% ทุกรูปแบบ': 'All features and settings remain 100% intact in every layout.',
+    'แบบที่ 1': 'Layout 1',
+    '3 คอลัมน์': '3-Column',
+    'แบบที่ 2': 'Layout 2',
+    'ลดความรก เป็นระบบ': 'Clean Focused',
+    'แบบที่ 3': 'Layout 3',
+    '⭐ ใช้งานอยู่ (ค่าเริ่มต้น)': '⭐ Active (Default)',
+    'แบบที่ 4': 'Layout 4',
+    'สไตล์แอปตัดต่อ': 'NLE Editor Style',
+    'ขั้นตอนที่ 1': 'Step 1',
+    '🎨 สไตล์เทมเพลต (8 สไตล์)': '🎨 Template Styles',
+    'ขั้นตอนที่ 2': 'Step 2',
+    '⚙️ ตั้งค่า & คีย์เวิร์ด': '⚙️ Settings & Keywords',
+    'ขั้นตอนที่ 3': 'Step 3',
+    '🎙️ เสียงพากย์ & ผลลัพธ์': '🎙️ Voice & Output',
+    '01 — สตูดิโอพรีวิวสด & คลังคลิปฟุตเทจ': '01 — Live Preview Studio & Footage Tray',
+    'พรีวิวผลลัพธ์จริง (Live Canvas Studio)': 'Live Canvas Studio Preview',
+    'ขนาด: 1080 × 1920 px': 'Size: 1080 × 1920 px',
+    '🎬 คลังคลิปฟุตเทจ (FOOTAGE TRAY)': '🎬 FOOTAGE TRAY',
+    '0 คลิป · พร้อมใช้งาน': '0 clips · Ready',
+    'เพิ่มคลิป': 'Add Clips',
+    'คลิกที่คลิป:': 'Click clip:',
+    'เพื่อสลับดูพรีวิวบนจอ |': 'to preview |',
+    'ติ๊กถูก (✓):': 'Check (✓):',
+    'เลือกคลิปที่จะส่งไปทำวิดีโอ |': 'select for video |',
+    'วนซ้ำอัตโนมัติ:': 'Auto Loop:',
+    'หากคลิปสั้นกว่าเวลาที่กำหนด ระบบจะ Loop วิดีโอพร้อมใส่ Transition สุ่มให้อัตโนมัติ': 'Automatically loops shorter clips with random transitions.',
+    '02 — ตั้งค่าจำนวนคลิป & ความยาว': '02 — Output Count & Duration',
+    'กำหนดรูปแบบผลลัพธ์': 'Configure output variants',
+    'จำนวนคลิปที่อยากได้': 'Number of Variants',
+    'ระยะเวลาของแต่ละคลิป': 'Duration per Clip',
+    '03 — ข้อมูลสินค้า / บทพูด': '03 — Product Info / Script Keywords',
+    'คีย์เวิร์ดที่ต้องการให้ AI พูด': 'Keywords for AI Narration',
+    'ตัวช่วยด่วน:': 'Quick Tags:',
+    '04 — เสียงพากย์ & สไตล์ตัวหนังสือ': '04 — Voiceover & Typography',
+    'เลือกกลุ่มเสียงพากย์ AI และฟอนต์': 'Choose AI voice group and font',
+    'ความเร็วเสียง (Voice Speed)': 'Voice Speed',
+    'ฟอนต์ตัวหนังสือ Header & Subtitles': 'Header & Subtitle Font',
+    'เสียง AI ที่จะสลับใช้ในแต่ละรูปแบบ': 'AI Voices Rotated Across Variants',
+    'ทั้งหมด (18)': 'All (18)',
+    '✨ ไร้กรอบ (10)': '✨ Frameless (10)',
+    '🎨 มีกรอบ (8)': '🎨 Framed (8)',
+    'ล้าง': 'Clear',
+    'เลือกแล้ว 18 / 18 สไตล์': '18 / 18 styles selected',
+    'สถานะและผลลัพธ์คลิป AI': 'AI Render Status & Output',
+    'ตัดคลิป 6 รูปแบบ ต่างกันทั้ง Header และเสียงพากย์': 'Generates 6 variants with unique headers and voices',
+    'รอโยนคลิป': 'Waiting for clip',
+    'กำลังประมวลผล...': 'Processing...',
+    '1. วิเคราะห์บท & Header': '1. Script & Header Analysis',
+    '2. เสียงพากย์ AI': '2. AI Voiceover',
+    '3. ซับไตเติล 2 ชั้น': '3. Dual-Layer Subtitles',
+    '4. ตัดท่อนวิดีโอ': '4. Video Slicing',
+    '5. เรนเดอร์ MP4': '5. MP4 Render',
+    'ยังไม่มีผลลัพธ์คลิป': 'No rendered clips yet',
+    'สร้างแอนิเมชัน': 'Vector Animation',
+    'ด้วยโค้ดทั้งเรื่อง': 'Code-Driven Studio',
+    'คิดเรื่อง → AI เขียนโค้ดตัวละคร → พากย์เสียงและทำซับ → AI คิดท่าทางแต่ละฉาก → พรีวิวและแก้ทีละฉาก': 'Story → AI SVG Character Code → Voice & Subtitles → Scene Choreography → Live Scene Editor',
+    '— เปิดโปรเจกต์ที่บันทึกไว้ —': '— Open Saved Project —',
+    '↶ ย้อนกลับ': '↶ Undo',
+    '＋ เรื่องใหม่': '+ New Story',
+    'บันทึกโปรเจกต์': 'Save Project',
+    '🗑 ลบโปรเจกต์': '🗑 Delete Project',
+    '01 — เรื่องและเค้าโครง': '01 — Story & Outline',
+    'ใส่ชื่อเรื่องและเค้าโครง แล้วให้ Google AI คิดบท ตัวละคร และแบ่งฉาก': 'Enter a title and outline; Google AI generates the script, characters, and scenes.',
+    'นำเข้าจากคลังสคริป': 'Import from Script Library',
+    'ชื่อเรื่อง': 'Story Title',
+    'เค้าโครงเรื่อง': 'Story Outline',
+    'อารมณ์': 'Mood',
+    'สนุก ชวนติดตาม': 'Fun & Engaging',
+    'ตลก กวนๆ': 'Funny / Witty',
+    'มีสาระ ได้ความรู้': 'Informative',
+    'ลึกลับ ระทึก': 'Mystery / Thriller',
+    'ซึ้ง ประทับใจ': 'Emotional / Heartwarming',
+    'ประวัติศาสตร์ เล่าเรื่องจริง': 'Historical / True Story',
+    'ความยาว': 'Duration',
+    '30 วินาที': '30 seconds',
+    '45 วินาที': '45 seconds',
+    '1 นาที': '1 minute',
+    '1.5 นาที': '1.5 minutes',
+    '2 นาที': '2 minutes',
+    '3 นาที': '3 minutes',
+    '5 นาที': '5 minutes',
+    '10 นาที': '10 minutes',
+    '15 นาที': '15 minutes',
+    '30 นาที': '30 minutes',
+    '1 ชั่วโมง': '1 hour',
+    'กำหนดเอง…': 'Custom…',
+    'สัดส่วนจอ': 'Aspect Ratio',
+    'วิธีเล่า': 'Narration Style',
+    'เล่าเรื่อง': 'Storytelling',
+    'เล่านิทาน': 'Fable / Tale',
+    'Podcast (2 พิธีกรคุยกัน)': 'Podcast (2 Hosts)',
+    'การละคร (ตัวละครพูดเอง)': 'Drama (Character Dialogue)',
+    'อ้างอิงเรื่องต้นฉบับ (ถ้ามี — ตัวละครจะแต่งตัวตามต้นฉบับ)': 'Reference Source (Optional — matches original character style)',
+    'รูปแบบเรื่อง (แม่แบบ)': 'Story Template',
+    'อิสระ (AI คิดโครงเอง)': 'Freeform (AI-Planned)',
+    'ถ้าคุณเกิดเป็น…': 'What if you were born as…',
+    '1 วันในชีวิตของ…': 'A Day in the Life of…',
+    'ทำไม…ถึง…?': 'Why does…?',
+    'ตำนาน / ประวัติศาสตร์ย่อ': 'Myth / Short History',
+    'ตลกหักมุม': 'Comedy Plot Twist',
+    'บทเรียนชีวิต': 'Life Lesson',
+    'ใช้ตัวละครและสถานที่ที่มีในโปรเจกต์นี้ (ตัวละครประจำช่อง / ตอนต่อไปของซีรีส์)': 'Reuse existing characters and locations from this project (series continuity)',
+    'สไตล์ตัวละคร': 'Character Style',
+    'Stick ใส่ชุดหัวกลมขาว': 'Stick Figure (White Round Head)',
+    'ข้อความฮุก 2 วินาทีแรก (AI คิดให้ แก้ได้)': 'First 2s Hook Text (AI-generated, editable)',
+    'สร้างด้วย Google Gemini': 'Powered by Google Gemini',
+    'ให้ AI คิดบท': 'Generate Story with AI',
+    '02 — ตัวละคร': '02 — Characters',
+    'โค้ดตัวละคร': 'Character SVG Code',
+    'AI เขียนโค้ด SVG ของตัวละครแต่ละตัว ทุกชิ้นส่วนขยับได้ (หัว แขน ขา ตา ปาก)': 'AI generates articulated SVG character code (head, arms, legs, eyes, mouth).',
+    '＋ จากคลัง': '+ From Library',
+    'สร้างตัวละครทั้งหมด': 'Generate All Characters',
+    'ยังไม่มีตัวละคร — เริ่มจากขั้นที่ 01': 'No characters yet — start from Step 01',
+    'ของสำคัญในเรื่อง': 'Key Story Props',
+    'สิ่งที่คนดูต้องเห็นบนจอ เช่น โครงกระดูกที่ค่อยๆ ประกอบ ยานที่กำลังสร้าง ต้นไม้ที่โตขึ้น': 'Key on-screen visual props referenced in the story.',
+    'สแกนของสำคัญใหม่': 'Rescan Key Props',
+    'วาดใหม่ทั้งหมด': 'Redraw All',
+    'ยังไม่มี': 'None yet',
+    'ของถือที่วาดเฉพาะเรื่อง': 'Custom Handheld Props',
+    '03–04 — บทพากย์ เสียง ซับ และท่าทาง': '03–04 — Script, Voice, Subtitles & Choreography',
+    'ฉากทั้งหมด': 'All Scenes',
+    'กดที่ฉากเพื่อดูพรีวิวและแก้ไข · สลับเป็นสตอรี่บอร์ดเพื่อลากเรียงฉาก': 'Click a scene to preview/edit · switch to Storyboard to reorder.',
+    '＋ สถานที่จากคลัง': '+ Location from Library',
+    'รายการ': 'List',
+    'สตอรี่บอร์ด': 'Storyboard',
+    'เสียงพากย์': 'Voiceover',
+    'โทนเสียง': 'Voice Tone',
+    'เสียงประกอบ (ตีค้อน เดิน โยน ไอคอนเด้ง)': 'Sound Effects (hammer, footsteps, pop)',
+    'ดนตรีพื้นหลัง': 'Background Music',
+    'อัตโนมัติตามอารมณ์เรื่อง': 'Auto (Match Story Mood)',
+    'สนุก สดใส': 'Upbeat & Bright',
+    'ยิ่งใหญ่ ประวัติศาสตร์': 'Epic / Historical',
+    'นุ่มนวล': 'Soft / Calm',
+    'ไม่มีดนตรี': 'No Music',
+    '① สร้างเสียง + ซับทุกฉาก': '① Voice + Subtitles (All)',
+    '② คิดท่าทางทุกฉาก': '② Choreograph All',
+    '③ วาดฉากหลังทุกฉาก': '③ Draw All Backgrounds',
+    '✓ ตรวจสอบทั้งหมด': '✓ Validate All',
+    'ทำทั้งหมดอัตโนมัติ': 'Run All Automatically',
+    'หยุด': 'Stop',
+    'ยังไม่มีฉาก — เริ่มจากขั้นที่ 01': 'No scenes yet — start from Step 01',
+    '05 — พรีวิว': '05 — Preview',
+    '▶ เล่นฉากนี้': '▶ Play Scene',
+    '▶▶ เล่นทั้งเรื่อง': '▶▶ Play Full Story',
+    'Export ครบชุด': 'Full Export',
+    'วิดีโอ 9:16 (TikTok / Reels / Shorts)': '9:16 Video (TikTok / Reels / Shorts)',
+    'วิดีโอ 16:9 (YouTube / Facebook)': '16:9 Video (YouTube / Facebook)',
+    'แคปชัน + แฮชแท็ก (AI)': 'Caption + Hashtags (AI)',
+    'เริ่ม export': 'Start Export',
+    '"เล่นฉากนี้" เล่นเฉพาะฉากที่เลือก (สีส้ม) · "เล่นทั้งเรื่อง" เล่นต่อกันทุกฉาก · คลิกแถบเวลาเพื่อเลือกฉาก · ปุ่ม Space = เล่นฉากนี้': '"Play Scene" plays the selected scene (orange) · "Play Full Story" plays all scenes · Space = Play Scene.',
     'เล่นวนซ้ำ': 'Loop',
     'แสดงฮุก': 'Show Hook',
     'วาดฉากหลังด้วย AI': 'Generate Background with AI',
     'ภาพปก (thumbnail)': 'Thumbnail',
+    'ตัดต่อแบบเดี่ยว': 'Single Video Editor',
+    'สร้างทีละหลายคลิป': 'Batch Video Factory',
+    'โยนคลิป': 'Drop Clip & Remix',
+    'แอนิเมชันเวกเตอร์': 'Vector Animation',
+    'การเชื่อมต่อ': 'Connections',
+    'ตั้งค่า': 'Settings',
+    'Google AI, OpenRouter และ Pixabay': 'Google AI, OpenRouter & Pixabay',
+    'ตั้งค่า API key สำหรับสร้างสคริปและค้นหารูป/วิดีโอ': 'Configure API keys for script generation and media search',
+    'เชื่อมต่อบริการ': 'Service Connections',
+    'API key จะเก็บไว้ในไฟล์เฉพาะในเครื่องของคุณ': 'API keys are stored locally in your project .env file',
+    'รับ API key ↗': 'Get API Key ↗',
+    'รับ API key ฟรี ↗': 'Get Free API Key ↗',
+    'รับ API key / เอกสาร ↗': 'Get API Key / Docs ↗',
+    'โมเดลฟรี OpenRouter': 'OpenRouter Free Models',
+    '🔄 ดึงโมเดลฟรีล่าสุด': '🔄 Fetch Latest Free Models',
+    'ลำดับการใช้ AI สำหรับเขียนบท/ซับ/แอนิเมชัน': 'AI Provider Priority (Script / Subtitles / Animation)',
+    'ยังไม่ได้บันทึกการตั้งค่า': 'Settings not saved yet',
+    'บันทึกการตั้งค่า': 'Save Settings',
+    'เก็บข้อมูลไว้ในเครื่อง': 'Stored Locally',
+    'API key จะถูกเขียนลงไฟล์ .env ในโฟลเดอร์โปรเจกต์ และไม่แสดงกลับบนหน้าจอหลังบันทึก': 'API keys are written to your local .env file and never displayed after saving.',
+    'รองรับทั้งการค้นรูปภาพและค้นหาวิดีโอ': 'Supports both stock photo and video search',
+    'ให้ API ทำหน้าที่อะไรบ้าง': 'What Should API Handle?',
+    'ใช้ API ทำทุกอย่าง': 'Use API for Everything',
+    'ใช้ API ทำเสียงและซับ': 'Use API for Voice & Subtitles Only',
+    'กำหนดเอง': 'Custom',
+    'เสียงพากย์ (TTS)': 'Voiceover (TTS)',
+    'ภาพฉากหลังแบบวาดสี': 'Painted Background Images',
+    'ซับไตเติลและจัดบทพากย์': 'Subtitles & Narration Script',
+    'เขียนเรื่อง บท และแฮชแท็ก': 'Story, Script & Hashtags',
+    'วาดตัวละคร ของ และฉาก (SVG)': 'Draw Characters, Props & Scenes (SVG)',
+    'เปิดใช้งาน Extension (Gemini เว็บ)': 'Enable Extension (Gemini Web)',
+    'โมเดลของ Gemini เว็บ': 'Gemini Web Model',
+    'กำลังตรวจสถานะ Extension…': 'Checking Extension status…',
+    'วิธีติดตั้ง Extension': 'Extension Installation',
+    'เปิด Chrome ไปที่': 'Open Chrome and go to',
+    'แล้วเปิด Developer mode': 'and enable Developer mode',
+    'กด Load unpacked แล้วเลือกโฟลเดอร์': 'Click Load unpacked and select folder',
+    'ในโฟลเดอร์โปรแกรม Make VSO': 'inside your Make VSO folder',
+    'เปลี่ยนแล้วบันทึกทันที': 'Changes save automatically',
+    '1.0x ความเร็วปกติ (Normal)': '1.0x Normal',
+    '1.15x กระชับ เล่าเพลิน (แนะนำ)': '1.15x Crisp (Recommended)',
+    '1.25x พูดเร็ว ฉะฉาน (Reels/TikTok)': '1.25x Fast (Reels/TikTok)',
+    '1.35x สปีดเร็วทันใจ (Ultra Fast)': '1.35x Ultra Fast',
+    '1.0x ปกติ': '1.0x Normal',
+    '1.15x กระชับ': '1.15x Crisp',
+    '1.25x เร็ว': '1.25x Fast',
+    '1.35x เร็วมาก': '1.35x Ultra Fast',
+    'วินาที': 'Seconds',
+    'นาที': 'Minutes',
+    'ชั่วโมง': 'Hours',
+    'ภาษาไทย (TH)': 'Thai (TH)',
+    'พูดยาวต่อเนื่องทีเดียว (Single-Take Story)': 'Single-Take Continuous Narration',
+    'แยกพากย์ทีละฉาก (Scene-by-Scene)': 'Scene-by-Scene Narration',
+    'พูดยาวต่อเนื่อง': 'Continuous',
+    'แยกพากย์ทีละฉาก': 'Scene-by-Scene',
+    '1080p Full HD (1080 × 1920 • คมชัดสูง แนะนำ)': '1080p Full HD (1080 × 1920 · Recommended)',
+    '720p HD (720 × 1280 • เรนเดอร์เร็ว ประหยัดพื้นที่)': '720p HD (720 × 1280 · Fast Render)',
+    '2K QHD (1440 × 2560 • ละเอียดคมชัดพิเศษ)': '2K QHD (1440 × 2560 · High Detail)',
+    '4K Ultra HD (2160 × 3840 • คมชัดสูงสุด)': '4K Ultra HD (2160 × 3840 · Ultra HD)',
+    '720p HD (แนะนำ เร็วและชัด)': '720p HD (Fast & Crisp)',
+    '30 FPS · แนะนำ ลื่นและเรนเดอร์ไว': '30 FPS · Recommended',
+    '60 FPS · เคลื่อนไหวละเอียดขึ้น': '60 FPS · Smooth 60 FPS',
   };
 
   const PLACEHOLDER_DICT = {
@@ -126,6 +386,14 @@
     'เมื่อสร้างสคริปแล้ว เนื้อหาจะแสดงตรงนี้ คุณสามารถแก้ไขได้ตามต้องการ…': 'Generated script content will appear here for editing…',
     'ค้นหา เช่น morning coffee, city night': 'Search e.g. morning coffee, city night',
     'ค้นหาจากชื่อหรือเนื้อหา': 'Search by title or content',
+    'เช่น ถ้าคุณเกิดเป็นช่างตีเหล็กในยุคกลาง': 'e.g. What if you were a medieval blacksmith',
+    'เช่น เล่าชีวิต 1 วันของช่างตีเหล็ก ตั้งแต่ตื่นเช้า รับออเดอร์ดาบจากพระราชา ปัญหาที่เจอ และจบแบบหักมุม': 'e.g. A day in the life of a blacksmith fulfilling a royal sword order with a plot twist',
+    'เช่น ถ้าคุณต้องตีดาบให้พระราชาใน 1 วัน?': 'e.g. Can you forge a royal sword in 1 day?',
+    'เช่น Alice in Wonderland, หนูน้อยหมวกแดง (เว้นว่าง = AI ดูจากชื่อเรื่องเอง)': 'e.g. Alice in Wonderland (leave blank for AI to infer)',
+    'วาง Gemini API key ที่นี่': 'Paste Gemini API key here',
+    'วาง OpenRouter API key (sk-or-v1-...) ที่นี่': 'Paste OpenRouter API key (sk-or-v1-...) here',
+    'วาง Pixabay API key ที่นี่': 'Paste Pixabay API key here',
+    'ค้นหา Template...': 'Search templates...',
   };
 
   const origText = new WeakMap();
@@ -134,57 +402,57 @@
   let applying = false;
 
   function translateTextNodes(root) {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      const parentTag = node.parentElement?.tagName;
-      if (parentTag === 'SCRIPT' || parentTag === 'STYLE') continue;
-      if (!origText.has(node)) {
-        origText.set(node, node.nodeValue);
-      }
-      const raw = origText.get(node);
-      const trimmed = raw.trim();
-      if (!trimmed) continue;
-
-      if (lang === 'en') {
-        if (DICT[trimmed]) {
-          node.nodeValue = raw.replace(trimmed, DICT[trimmed]);
+    applying = true;
+    try {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        const parentTag = node.parentElement?.tagName;
+        if (parentTag === 'SCRIPT' || parentTag === 'STYLE' || parentTag === 'TEXTAREA') continue;
+        if (!origText.has(node)) {
+          origText.set(node, node.nodeValue);
         }
-      } else {
-        node.nodeValue = raw;
-      }
-    }
+        const raw = origText.get(node);
+        const trimmed = raw.trim();
+        if (!trimmed) continue;
 
-    root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach((el) => {
-      if (!origPlaceholder.has(el)) {
-        origPlaceholder.set(el, el.getAttribute('placeholder') || '');
+        if (lang === 'en') {
+          if (DICT[trimmed]) {
+            node.nodeValue = raw.replace(trimmed, DICT[trimmed]);
+          }
+        } else {
+          node.nodeValue = raw;
+        }
       }
-      const rawPh = origPlaceholder.get(el);
-      if (lang === 'en' && PLACEHOLDER_DICT[rawPh]) {
-        el.setAttribute('placeholder', PLACEHOLDER_DICT[rawPh]);
-      } else if (lang === 'th') {
-        el.setAttribute('placeholder', rawPh);
-      }
-    });
+
+      root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach((el) => {
+        if (!origPlaceholder.has(el)) {
+          origPlaceholder.set(el, el.getAttribute('placeholder') || '');
+        }
+        const rawPh = origPlaceholder.get(el);
+        if (lang === 'en' && PLACEHOLDER_DICT[rawPh]) {
+          el.setAttribute('placeholder', PLACEHOLDER_DICT[rawPh]);
+        } else if (lang === 'th') {
+          el.setAttribute('placeholder', rawPh);
+        }
+      });
+    } finally {
+      applying = false;
+    }
   }
 
   function applyLang(nextLang) {
     lang = nextLang === 'th' ? 'th' : 'en';
     localStorage.setItem(STORAGE_KEY, lang);
     document.documentElement.lang = lang;
-    applying = true;
-    try {
-      translateTextNodes(document.body);
-      const thBtn = document.getElementById('makevso-lang-th');
-      const enBtn = document.getElementById('makevso-lang-en');
-      if (thBtn && enBtn) {
-        thBtn.style.background = lang === 'th' ? '#3b82f6' : 'transparent';
-        thBtn.style.color = lang === 'th' ? '#ffffff' : '#64748b';
-        enBtn.style.background = lang === 'en' ? '#3b82f6' : 'transparent';
-        enBtn.style.color = lang === 'en' ? '#ffffff' : '#64748b';
-      }
-    } finally {
-      applying = false;
+    translateTextNodes(document.body);
+    const thBtn = document.getElementById('makevso-lang-th');
+    const enBtn = document.getElementById('makevso-lang-en');
+    if (thBtn && enBtn) {
+      thBtn.style.background = lang === 'th' ? '#3b82f6' : 'transparent';
+      thBtn.style.color = lang === 'th' ? '#ffffff' : '#64748b';
+      enBtn.style.background = lang === 'en' ? '#3b82f6' : 'transparent';
+      enBtn.style.color = lang === 'en' ? '#ffffff' : '#64748b';
     }
   }
 
@@ -205,14 +473,10 @@
   document.addEventListener('DOMContentLoaded', () => {
     mountToggle();
     applyLang(lang);
-    const pageName = document.getElementById('page-name');
-    if (pageName) {
-      new MutationObserver(() => {
-        if (!applying && lang === 'en') {
-          origText.delete(pageName.firstChild);
-          applyLang('en');
-        }
-      }).observe(pageName, { childList: true, characterData: true, subtree: true });
-    }
+    new MutationObserver(() => {
+      if (!applying && lang === 'en') {
+        translateTextNodes(document.body);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
   });
 })();
